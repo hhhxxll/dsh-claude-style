@@ -27,6 +27,7 @@ import type { HdslReading } from './hdsl.js'
 import { packageRoot } from './package-root.js'
 import { createPeakRate } from './peakrate.js'
 import { createPrices } from './prices.js'
+import { restartRoute } from './restart.js'
 import { QUERY_MAX, createSessionSearch } from './search.js'
 import { billingRowsOf, createSessionCost } from './session-cost.js'
 import { sessionDirectoryName } from './session-name.js'
@@ -507,6 +508,8 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
         sendPayload(res, sessionCost.get(sessionId, billing).then(value => ({ value })))
       },
     })
+
+    register('restart', restartRoute(ctx))
 
     for (const { label, route } of brandRoutes(ctx)) register(label, route)
 
