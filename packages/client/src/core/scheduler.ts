@@ -42,7 +42,6 @@ export interface Handles {
   sidebarEntries: FeatureHandle
   deepseekBackground: FeatureHandle
   turnNav: FeatureHandle
-  backTurn: FeatureHandle
   restart: FeatureHandle
   chatFollow: FeatureHandle
   chatFold: ChatFoldHandle
