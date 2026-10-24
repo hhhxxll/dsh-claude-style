@@ -50,6 +50,8 @@ export type { HomeRefreshReason, HomeUsageAge } from './features/home/usage-refr
 export { readColour } from './features/home-ripple/ripple-field'
 export type { Rgb } from './features/home-ripple/ripple-field'
 export { createWaveField } from './features/home-ripple/ripple-wave'
+export { installDeepseekBackground } from './features/deepseek-background/deepseek-background'
+export { shouldAnimateDeepseekBackground, DEEPSEEK_DRIFT_MS } from './features/deepseek-background/motion-state'
 export { mascotLevel } from './features/mascot/mascot-signals'
 export type { MascotLevel, MascotReading } from './features/mascot/mascot-signals'
 export { EXTRA_MIN_MS, EXTRA_SPAN_MS, MIN_SHOW_MS, MOMENTS, REACTION_PRIORITY, SLEEP_AFTER_MS, decideStage, finishStage, freshStage, nextDecisionAt, switchSettles, takeMoment } from './features/mascot/mascot-stage'

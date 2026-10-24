@@ -39,6 +39,7 @@ export interface Handles {
   search: FeatureHandle
   sidebarPeek: FeatureHandle
   sidebarEntries: FeatureHandle
+  deepseekBackground: FeatureHandle
   turnNav: FeatureHandle
   chatFollow: FeatureHandle
   chatFold: ChatFoldHandle
