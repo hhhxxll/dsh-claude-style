@@ -155,6 +155,11 @@
       "name": "streamColumnFootPx",
       "value": 16,
       "reason": "The foot the message column keeps under its last row, counting the wrapper the host puts around it: room for the composer that a scroller overflows into. The scenario's lag is read from that last row, so this foot comes off the longest stretch a slide carries before it is compared."
+    },
+    {
+      "name": "swapBoxSlackPx",
+      "value": 0.25,
+      "reason": "How far the box a wording swap runs in may read against its own direction on one frame. The box's width and the clock's left edge are read from the browser's fractional coordinate space, and the frame that holds the swap's first sample lays the sizer out on one side of its final width while the copy beside it is still landing: the two readings then come in a sixty-fourth of a pixel apart, in the direction the box is about to move. A quarter pixel is eight times that rounding and still what the whole swap's travel is measured against in the checks below."
     }
   ]
 }
