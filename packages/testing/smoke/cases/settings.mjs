@@ -18,7 +18,7 @@ export default {
       general: ['brand', 'username', 'pageZoom', 'autoPopover', 'sodium'],
       appearance: ['brandLockup', 'brandInk', 'palette', 'paletteCards', 'typeface', 'deepseekBackground', 'homeLayout', 'homeRipple', 'mascot', 'mascotScope', 'fontSize', 'fontCodeSize', 'fontFamily', 'fontFamilyCode', 'codeLigatures'],
       'main-window': ['turnNav', 'conversationWidth', 'viewTabs', 'headerBand', 'composerScope', 'composerBottomGap', 'modelPicker', 'modelDescriptions', 'effortAccent', 'quickProviders', 'peakrate', 'contextDisplay', 'contextNumbers', 'statsPosition', 'statsFooterAlign', 'billingCurrency', 'permissionsControl'],
-      sidebar: ['collapseFooter', 'restartButton', 'banLocale', 'sidebarSearch', 'searchStyle', 'workspaceView', 'sidebarPeek', 'dockCards', 'sidebarLayout'],
+      sidebar: ['collapseFooter', 'accountRing', 'restartButton', 'banLocale', 'sidebarSearch', 'searchStyle', 'workspaceView', 'sidebarPeek', 'dockCards', 'sidebarLayout'],
       motion: ['motion', 'chatAnimations', 'chatWait', 'statusDetail', 'statusMotion', 'caretMotion', 'ongoingIndicator', 'chatReveal', 'chatSend', 'messageEnter'],
     }
     // The main window's two groups, the conversation side above the composer's,
@@ -86,7 +86,7 @@ export default {
     check('with the composer restyle off, the model picker with its sub-rows, the permission control and the statistics\' figures grey out, the two switches and the statistics rows saying what they wait for; with the footer takeover off, so does the easter egg under it',
       !!unmet.mainWindow && JSON.stringify(unmet.mainWindow.disabled) === '["headerBand","composerBottomGap","modelPicker","modelDescriptions","effortAccent","quickProviders","peakrate","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","billingCurrency","permissionsControl"]' &&
         JSON.stringify(unmet.mainWindow.notes) === '["headerBand","composerBottomGap","modelPicker","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","billingCurrency","permissionsControl"]' &&
-        !!unmet.sidebar && JSON.stringify(unmet.sidebar.disabled) === '["banLocale"]' && JSON.stringify(unmet.sidebar.notes) === '[]',
+        !!unmet.sidebar && JSON.stringify(unmet.sidebar.disabled) === '["accountRing","banLocale"]' && JSON.stringify(unmet.sidebar.notes) === '[]',
       JSON.stringify(unmet))
     const hero = settings.heroOnly || {}
     check('with the restyle on the home page alone, the picker and the permission control take input, the statistics\' position still waits for a conversation and the title-bar band for the window',
