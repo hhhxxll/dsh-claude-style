@@ -331,7 +331,7 @@ body[data-dsh-claude-style] .dsh-claude-account-inject {
    are the shared repainted-menu look (shared/popover.css); this card adds its
    width. */
 body[data-dsh-claude-style] [data-dsh-claude-account-menu] {
-  width: var(--dsh-claude-account-width, 260px);
+  width: min(var(--dsh-claude-account-width, 260px), 200px);
   min-width: 0;
   max-width: none;
   box-sizing: border-box;
