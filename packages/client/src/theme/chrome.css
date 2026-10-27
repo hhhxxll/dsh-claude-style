@@ -161,6 +161,19 @@ body[data-dsh-claude-style][data-dsh-claude-page-zoom]:not([data-dsh-claude-page
   width: var(--dsh-claude-page-width, 100%);
   height: var(--dsh-claude-page-height, 100%);
   overflow: hidden;
+  /* Read before `zoom` and drawn through it: the 8px of the body's default
+     margin came out a factor wider and stood outside the box the body's own
+     `overflow` clips, so the page scrolled sideways past the window. */
+  margin: 0;
+}
+
+/* The document element's own 8px is read the same way and clipped by nothing the
+   body states, so it goes too; the page drawn at a factor is the window's size,
+   and the document then has no scroll of its own to give the reader. The body's
+   mark is what this reads, the way the token layer reads the palette card. */
+html:has(body[data-dsh-claude-style][data-dsh-claude-page-zoom]:not([data-dsh-claude-page-zoom="1"])) {
+  padding: 0;
+  overflow: hidden;
 }
 
 /* The host caps its own dialogs against the window's viewport units, which a
@@ -386,9 +399,33 @@ body[data-dsh-claude-style] [data-dsh-claude-part~="conversation-header"][data-d
    setting. Scoped to the skin's own class prefix so the host's transitions stay
    as the host wrote them; the prefix is matched as a whole class token, so a
    host or plugin class that merely holds the letters is not touched. One thing
-   keeps moving on purpose: the segmented controls' sliding pill. */
+   keeps moving on purpose: the segmented controls' sliding pill. An animation
+   whose shorthand carries an `!important` of its own, or whose selector outranks
+   this rule, takes its count from --dsh-claude-loop-count, which is set here. */
 body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] :is([class^="dsh-claude-"], [class*=" dsh-claude-"]) {
   animation-duration: var(--dsh-claude-duration-reduced) !important;
   animation-iteration-count: 1;
+  --dsh-claude-loop-count: 1;
   transition-duration: var(--dsh-claude-duration-reduced);
+}
+
+/* ---------- the page off screen ---------- */
+/* The mark rides <body data-dsh-claude-asleep> (packages/client/src/core/page-visibility.ts, D40) while
+   the window is hidden: every animation on the page holds where it stands and
+   resumes there, so the page the reader comes back to is the page they left, and
+   no rule here paints anything. The host's own animations are held with the
+   skin's, because a frame the compositor runs for a window nobody sees costs the
+   same whoever wrote the animation, and catching those frames up is what stalls
+   the return. `*` reaches no pseudo-element and two of the skin's animations run
+   on ::before and ::after, so those get selectors of their own. `!important`
+   because two of the skin's animations write their `animation` shorthand with
+   it, and the shorthand's `running` outranks a plain longhand; the mark is spelt
+   twice because those two rules, and the skeleton's, come from feature sheets
+   later in the cascade at the specificity one mark reaches, so the pause has to
+   stand above them rather than beside them (the way caret.css's layer rule
+   repeats its own attribute). */
+body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *,
+body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *::before,
+body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *::after {
+  animation-play-state: paused !important;
 }

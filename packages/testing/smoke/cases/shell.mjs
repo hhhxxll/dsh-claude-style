@@ -124,6 +124,10 @@ export default {
         row.width === row.headerWidth && row.counted === row.headerWidth &&
         plate.width < row.width - chip.width,
       JSON.stringify({ justifyContent: row.justifyContent, pointerEvents: row.pointerEvents, row: row.width, counted: row.counted, plate: plate.width, chip: chip.width }))
+    check('the lift rides the plate and the button, leaving the row that spans the header untranslated',
+      row.transform !== undefined && row.transform.row === 'none' &&
+        row.transform.list !== undefined && row.transform.list !== 'none',
+      JSON.stringify(row.transform))
     check('the plate is the skin\'s small switch, carrying its shell and its own radius',
       plate.radius === '7px' && plate.padding === '2px' && plate.gap === '2px' && plate.background !== 'rgba(0, 0, 0, 0)',
       JSON.stringify(plate))
@@ -133,6 +137,10 @@ export default {
       JSON.stringify({ group: row.groupCentre, width: row.width, plate: plate, chip: chip }))
     check('the tabs are the compact 22px segment, without the shipped underline',
       row.tabHeight === '22px' && row.underline === 'none', JSON.stringify({ height: row.tabHeight, underline: row.underline }))
+    const tabBoxes = row.tabBoxes || []
+    check('neighbouring view-tab buttons keep separate layout boxes',
+      tabBoxes.length === 4 && tabBoxes.every((box, index) => index === 0 || tabBoxes[index - 1].right <= box.left),
+      JSON.stringify(tabBoxes))
     check('the view tabs draw their pill under the active tab inside the plate, without sliding in',
       under(row.pill) && row.pill.slides.length === 0, JSON.stringify(row.pill))
     check('a view switch slides the pill to the newly active tab',

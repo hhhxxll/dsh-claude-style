@@ -567,6 +567,11 @@ close)` and calls `closeOtherPopovers(name)` on the way open, so opening the
 model picker folds the permission menu, the account drawer and the host's hero
 menu.
 
+Every card the skin places stays inside the window: `positionAnchoredPopover`
+holds the resolved position inside the window's own pixels, so a card taller
+than the room beside its trigger begins at the window's top edge rather than
+drawing its lower rows past the bottom of the page.
+
 The context meter's popover is the host's own panel (it portals it, places it,
 and dismisses it), so the skin drives its trigger on hover and paints nothing of
 the shell itself. What it carries is described under "Context popover" below.
@@ -645,6 +650,14 @@ that carries its one-shot entrance), and the feature stamps
 placement has been read twice with the same value. The entrance animation hangs
 on that stamp, so it plays on the card the reader will actually see.
 
+One footer control stays in the sidebar rather than becoming a row of that
+card: the update plugin's own button, which names itself with
+`data-dsh-plugin="update"` and `data-dsh-part="entry"`. The takeover leaves the
+plugin's node hidden in its slot and stands a copy of it at the right end of the
+account row — the plugin's words, mark, progress and press, at the pill's 22px
+height and 11px type — so a reader reaching for an update does not have to open
+the menu first. The rail has no room beside the icon and folds the copy away.
+
 ## Context popover · 上下文弹层
 
 The context meter's popover is the host's own panel: the skin opens it by
@@ -708,6 +721,15 @@ fits its figures again for the width the arriving amount needs. The
 `billingCurrency` choice's Off takes the segment out of the line altogether:
 nothing is drawn, and the browser asks the host for neither the price table nor
 the session's total.
+
+The settings page's custom price table (the row under the currency) writes a row
+per model — `model|input|cacheRead|output`, per million tokens in that currency —
+and a filled bucket overrides the tables' rate while a blank one leaves it alone.
+The rows travel to the host with the session's cost ask, so a settlement and the
+answer still streaming are priced from one set of rates; a model neither the
+tables nor a row prices leaves the segment out of the line as before. The
+editor's card is the modal's own: a 720px card on the window, and a page under
+760px folds each row into a card with the model above three labelled rates.
 
 Which figures appear follows the host's statistics row. Its detailed form gets
 the whole list. Its compact form carries only the output speed and the cache-hit
@@ -962,17 +984,20 @@ grid takes one
 equal column per week (twenty-six weeks), square cells from a 3px gutter, in
 Claude Code's blue data ramp (`#3b6ecf` mixed in at the shares `HOME_HEAT_RAMP`
 in `packages/client/src/constants.ts` lists, over the neutral empty cell); because the columns are fractions of the panel's own width, the newest
-week can never fall past the edge. Hovering a cell shows Claude Code's day tip at
-once: a solid pill in the label ink with the canvas tone for text (so it inverts
-with the theme), 13px medium, reading the day in the shell's language and the
-tokens that day spent ("Sep 9 — 15.9k tokens"), the same figure the cell's heat
-is bucketed from; the pill is centred on its cell except where its own width
-would carry it past the panel's edge, and there it lines up with that cell's
-outer edge so it stays inside the panel, and it stands above its cell except
-where the cell holds more room below it, and there it hangs under the cell so it
-never reaches over the grid's top edge across the stat cells; the pill's own
-width and height are read off the cell the
-pointer is on (`packages/client/src/features/home/heat-tip.ts`).
+week can never fall past the edge. Hovering a cell raises Claude Code's day tip
+after a short rest: a solid pill in the label ink with the canvas tone for text
+(so it inverts with the theme), 13px medium, reading the day in the shell's
+language and the tokens that day spent ("Sep 9 — 15.9k tokens"), the same figure
+the cell's heat is bucketed from. The grid carries one pill and moves it onto the
+day the pointer names, so a crossing between two cells changes its words in place
+and leaves it standing over the gutters between them rather than building and
+dropping a box for every cell; it is centred on its day except where its own
+width would carry it past the panel's edge, and there it lines up with that
+cell's outer edge so it stays inside the panel, and it stands above its cell
+except where the cell holds more room below it, and there it hangs under the cell
+so it never reaches over the grid's top edge across the stat cells; its width is
+taken from the words it carries and its height from its own box
+(`packages/client/src/features/home/heat-tip.ts`).
 Models is Claude Code's own shape: one column
 per day of the chart's thirty-day window, stacked from the axis up with each
 model's slice in its rank's colour (ranks past the ramp share its last, grey

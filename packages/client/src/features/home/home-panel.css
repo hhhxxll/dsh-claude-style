@@ -70,6 +70,18 @@ body[data-dsh-claude-style][data-dsh-claude-home-layout="studio"] [data-dsh-clau
   margin-right: auto;
 }
 
+/* The host's slot anchors draw no box (`display: contents`), so their children
+   sort in the column by the rules above; a wrapper that draws one instead has to
+   take its place itself, or the composer card lands straight under the greeting
+   with the panel after it (#177). */
+body[data-dsh-claude-style][data-dsh-claude-home-layout="studio"] [data-dsh-claude-part~="composer-hero"] > :is([data-slot="conversation.input.dock"], .dsh-claude-home-seat) {
+  order: 1;
+}
+
+body[data-dsh-claude-style][data-dsh-claude-home-layout="studio"] [data-dsh-claude-part~="composer-hero"] > [data-slot="conversation.composer.bar"] {
+  order: 3;
+}
+
 body[data-dsh-claude-style][data-dsh-claude-home-layout="studio"] [data-dsh-claude-part~="composer-hero"] > [data-dsh-claude-part~="hero-workspace-row"] {
   order: 2;
   /* Everything below the panel drops to the bottom edge: the auto margin eats
@@ -235,11 +247,13 @@ body[data-dsh-claude-style] .dsh-claude-home-panel-side {
 }
 
 /* While the host half is still folding, every skeleton surface breathes together:
-   the tiles' stand-in figures, the heat grid, and the models tab's stand-in rows. */
+   the tiles' stand-in figures, the heat grid, and the models tab's stand-in rows.
+   The count is the choice's (theme/chrome.css, D40): this selector outranks the
+   net's own count. */
 body[data-dsh-claude-style] .dsh-claude-home-panel[data-computing] .dsh-claude-home-stat[data-skeleton] .dsh-claude-home-stat-value,
 body[data-dsh-claude-style] .dsh-claude-home-panel[data-computing] .dsh-claude-home-models[data-skeleton] .dsh-claude-home-model-swatch,
 body[data-dsh-claude-style] .dsh-claude-home-heat[data-skeleton] .dsh-claude-home-heat-cell {
-  animation: dsh-claude-pulse var(--dsh-claude-period-pulse) var(--dsh-claude-ease-in-out) infinite;
+  animation: dsh-claude-pulse var(--dsh-claude-period-pulse) var(--dsh-claude-ease-in-out) var(--dsh-claude-loop-count, infinite);
 }
 
 /* The numbers landing take over from the placeholders in one motion: each

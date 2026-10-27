@@ -99,8 +99,6 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
       shown = null
     }
     // After the seat box the picker keeps first in the slot; with the picker
-    // off, at the slot's own end, after the host's model control.
-    // After the seat box the picker keeps first in the slot; with the picker
     // off, at the slot's own end, after the host's model control. Both sides are
     // read as element siblings: the slot holds text nodes too, and comparing
     // against one would move the ring on every pass (D40, the pass must settle).
@@ -220,6 +218,13 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
    * draws; with the picker off the slot holds the host's own model control
    * alone, and the ring takes the row's same end after it. The compact footer
    * reads the same ring in the row, so its figures ride the toolbar alone.
+   *
+   * The seat says where the ring stands, not whether it stands (upstream's
+   * issue #162): with the model picker's own redraw off there is no seat box,
+   * and the ring closes the slot rather than leaving it to the host's wider
+   * meter, which pushed the row below the toolbar. Whether the ring stands at
+   * all is `composerOwned`'s answer above, read from the preferences rather than
+   * from the attribute the composer feature writes on a pass of its own.
    */
   function placeOf(): { slot: HTMLElement; seat: HTMLElement | null } | null {
     const position = readPrefs().statsPosition

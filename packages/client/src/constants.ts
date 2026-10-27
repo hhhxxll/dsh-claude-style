@@ -13,7 +13,9 @@
  * gates, and the identity constants.
  */
 export * from '@dsh-claude-style/contracts/prefs'
+import { COMPOSER_SCOPE_ALL, COMPOSER_SCOPE_CONVERSATION, COMPOSER_SCOPE_HERO } from '@dsh-claude-style/contracts/prefs'
 import { PACKAGE_NAME } from '@dsh-claude-style/contracts/package'
+import { PLUGIN_ENTRY_UPDATE_SELECTOR } from '@dsh-claude-style/contracts/dom'
 export { PACKAGE_NAME }
 
 export const STYLE_ID = 'dsh-claude-style-style'
@@ -83,6 +85,29 @@ export const BRAND_INK_ATTR = 'data-dsh-claude-brand-ink'
 export const MOTION_ATTR = 'data-dsh-claude-motion'
 
 /**
+ * The mark a page wears while it is off screen (core/page-visibility.ts): the
+ * stylesheet holds every animation still under it, so a hidden window stops
+ * paying for frames it will have to catch up on.
+ */
+export const ASLEEP_ATTR = 'data-dsh-claude-asleep'
+
+/**
+ * A footer entry the skin keeps in the sidebar rather than gathering into the
+ * account popover (features/account/footer-mirror.ts, footer-seats.ts): the
+ * element carries the seat it stands in, and the account row carries a copy of
+ * it.
+ */
+export const FOOTER_SEAT_ATTR = 'data-dsh-claude-footer-seat'
+/**
+ * The seats a kept entry may take. A seat is matched on the naming the plugin
+ * itself writes, so the skin reaches a control it does not own without a class
+ * name the build hashes.
+ */
+export const FOOTER_SEATS = [
+  { seat: 'update', selector: PLUGIN_ENTRY_UPDATE_SELECTOR },
+] as const
+
+/**
  * The host frame's mark while the sidebar stands over the page from a hover
  * (features/sidebar-peek): `open`, then `closing` for the slide back out. The
  * collapsed column's width the centre keeps clear of and the width the slide
@@ -147,6 +172,22 @@ export const CONTEXT_DISPLAY_ATTR = 'data-dsh-claude-context-display'
 export const CONTEXT_NUMBERS_ATTR = 'data-dsh-claude-context-numbers'
 /** The room under the conversation's composer (features/composer/bottom-gap.css); the host's own writes no attribute. */
 export const COMPOSER_GAP_ATTR = 'data-dsh-claude-composer-gap'
+/**
+ * The requirement the settings rows under the conversation's composer carry
+ * (D72): they restyle that composer, which the hero's own and the "all" scope
+ * do not stand for.
+ */
+export const CONVERSATION_COMPOSER_REQUIRES = {
+  pref: 'composerScope',
+  values: [COMPOSER_SCOPE_CONVERSATION, COMPOSER_SCOPE_ALL],
+  note: 'conversationComposerNote',
+} as const
+/** The requirement the settings rows that restyle any composer carry (D72): the hero's, the conversation's and the "all" scope. */
+export const ANY_COMPOSER_REQUIRES = {
+  pref: 'composerScope',
+  values: [COMPOSER_SCOPE_HERO, COMPOSER_SCOPE_CONVERSATION, COMPOSER_SCOPE_ALL],
+  note: 'composerRequired',
+} as const
 /** The factor the conversation column draws at (features/conversation-width/); the full width writes no attribute. */
 export const CONVERSATION_WIDTH_ATTR = 'data-dsh-claude-conversation-width'
 /**

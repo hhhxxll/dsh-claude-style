@@ -286,6 +286,12 @@ export const COMPOSER_VARIANT_ATTRIBUTE = 'data-composer-variant'
  * whole class tokens, so no substring match is involved (D3).
  */
 export const PERMISSION_TRIGGER_SELECTOR = '[data-slot="conversation.input.permission"] button:not([class^="dsh-claude-"], [class*=" dsh-claude-"])'
+/**
+ * The slot the host mounts a plugin's own entry in beside the model seat: the
+ * built-in voice input puts its microphone there, and the host expands the seat
+ * around the slot while that plugin is live.
+ */
+export const CONVERSATION_ACTIVITY_SLOT_SELECTOR = '[data-slot="conversation.input.activity"]'
 /** A host button that opens a dialog: the model and effort pickers in the composer stack. */
 export const DIALOG_TRIGGER_SELECTOR = 'button[aria-haspopup="dialog"]'
 /** The sidebar footer block; the skin's account entry lives inside it. */
@@ -458,6 +464,19 @@ export const UNTAGGED_SHEET_SELECTOR = 'style:not([data-plugin])'
 export const PLUGIN_SHEET_SELECTOR = 'style[data-plugin]'
 export const PLUGIN_SHEET_OWNER_ATTRIBUTE = 'data-plugin'
 export const PLUGIN_SHEET_PATH_ATTRIBUTE = 'data-plugin-css'
+
+/* ---------- a plugin's footer control ---------- */
+/**
+ * The two attributes a plugin puts on a control it mounts into the sidebar
+ * footer: the package it belongs to, and the part the control plays inside its
+ * own entry — `entry` on the control the sidebar footer shows. The skin keeps
+ * the update control in the sidebar rather than gathering it into the account
+ * popover (constants.ts, FOOTER_SEATS), and reads it through the plugin's own
+ * naming rather than a class name the build hashes.
+ */
+export const PLUGIN_ENTRY_ATTRIBUTE = 'data-dsh-part'
+export const PLUGIN_ENTRY_OWNER_ATTRIBUTE = 'data-dsh-plugin'
+export const PLUGIN_ENTRY_UPDATE_SELECTOR = `button[${PLUGIN_ENTRY_OWNER_ATTRIBUTE}="update"][${PLUGIN_ENTRY_ATTRIBUTE}="entry"]`
 
 /* ---------- ds-bot (Fei2411/DeepSeek-Bot) ---------- */
 

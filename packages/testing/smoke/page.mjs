@@ -479,7 +479,7 @@ function page(name, tier, cases, probe = PROBE) {
   // The context meter's own ring stands after that seat
   // (features/context-stats/meter-ring.ts), so the cases that read that row
   // carry the slot too.
-  var modelSeat = name === 'effort' || name === 'context-stats' || name === 'stats-compact' || name === 'stats-inline' || name === 'menu-fold'
+  var modelSeat = name === 'model-meter' || name === 'effort' || name === 'context-stats' || name === 'stats-compact' || name === 'stats-inline' || name === 'menu-fold'
     ? '<div data-slot="conversation.input.model" style="display:contents"><div class="_root_m_1"><button type="button" class="_trigger_m_1">' + MODEL_SEAT_NAME + '</button></div></div>'
     : ''
   // The menu-fold page draws the host's own model menu over its seat, with the
@@ -565,7 +565,7 @@ ${heroRow}
       <button class="_add_x_1" aria-label="Add files or run commands" aria-haspopup="listbox" id="commands"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v12M2 8h12"/></svg></button>
       <div class="_modes_x_1"><div data-slot="conversation.input.permission" style="display:contents"><button aria-label="Access mode, current: Edit">Edit</button></div></div>
     </div>
-    <div class="_trailing_x_1">${modelSeat}<button class="_primary_x_1" aria-label="Send message" id="send"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 1v14"/></svg></button></div>
+    <div class="_trailing_x_1">${modelSeat}<div class="_activity_x_1"><div data-slot="conversation.input.activity" style="display:contents"></div></div><button class="_primary_x_1" aria-label="Send message" id="send"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 1v14"/></svg></button></div>
   </div>
 </div>
 ${dock}

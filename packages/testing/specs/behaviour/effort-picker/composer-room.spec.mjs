@@ -74,18 +74,28 @@ export default spec({ page: 'effort', bands: ['phone', 'compact', 'wide'], densi
     t.expectThat.noHorizontalOverflow(await t.read.overflow(t.host('chat.scroller')), 'the conversation')
   })
 
-  test('switching the picker off hands the seat back whole and the level with it, the ring staying in the row', async (t) => {
+  test('switching the picker off hands the seat back whole and the level with it, the ring keeping the row', async (t) => {
     await t.prefs({ modelPicker: false })
     t.expectThat.absent(await t.read.box(t.surface('model.seat')), 'the seat box')
     t.expectThat.absent(await t.read.box(t.surface('effort.trigger')), 'the level')
-    t.expectThat.visible(await t.read.box(t.surface('stats.meter-ring')), 'the ring stands at the slot\'s own end without the seat')
+    // The ring answers the context reading, not the picker's switch: with no
+    // seat box it closes the slot rather than handing the row back to the host's
+    // own, wider meter (features/context-stats/meter-ring.ts, issue #162).
+    const ring = await t.read.box(t.surface('stats.meter-ring'))
+    const hostSeat = await boxOf(modelButton(t.page))
+    t.expectThat.visible(ring, 'the ring stands at the slot\'s own end without the seat')
+    t.expectThat.visible(hostSeat, 'the host\'s own seat')
+    // Where it stands, and that the host's meter stays out of the paint: both
+    // are what keeps the row one line high with the picker's redraw off.
     t.expectThat.equal(await t.page.evaluate(([ringSelector, meterMark]) => {
-      const ring = document.querySelector(ringSelector)
+      const held = document.querySelector(ringSelector)
       const meter = document.querySelector(`[${meterMark}]`)
-      return ring !== null && ring.nextElementSibling === null && ring.parentElement !== null && ring.parentElement.lastElementChild === ring &&
+      return held !== null && held.nextElementSibling === null && held.parentElement !== null && held.parentElement.lastElementChild === held &&
         (meter === null || getComputedStyle(meter).display === 'none')
     }, [t.surface('stats.meter-ring'), t.surface.attribute('stats.context-meter')]), true, 'the ring is the slot\'s last child and the host meter stays unpainted')
-    t.expectThat.visible(await boxOf(modelButton(t.page)), 'the host\'s own seat')
+    const ringLine = Math.round((ring.top + ring.bottom) / 2)
+    const seatLine = Math.round((hostSeat.top + hostSeat.bottom) / 2)
+    t.expectThat.equal(Math.abs(ringLine - seatLine) <= 4, true, `the ring rides the row's own line (${ringLine} against ${seatLine})`)
     t.expectThat.noHorizontalOverflow(await t.read.overflow(t.host('chat.scroller')), 'the conversation')
   })
 
