@@ -4,17 +4,17 @@ import { brandRows, paletteCardsRow } from './settings-brand'
 import { copy } from './copy'
 import { fontSizeTarget, FONT_CODE_RANGE, FONT_TEXT_RANGE } from './font-preferences'
 import type { HostFontRole } from '@dsh-claude-style/contracts/services'
-import type { Prefs } from '../../constants'
-import type { SegmentOption, SettingsTab, SettingsView } from './settings-controls'
+import type { SettingsTab, SettingsView } from './settings-controls'
 
 /**
  * The settings page's Appearance tab: the custom brand rows that open it
- * (settings-brand.ts), who paints the colours — with the colour cards as that
- * row's sub-row — who sets the type, the DeepSeek background and who owns it
- * (their manifests place those rows here, D72), and the font rows: the text
- * and code sizes' steppers and the two custom families, carried by the host's
- * theme service (font-preferences.ts) so the host's own font rows and this
- * page stay one configuration.
+ * (settings-brand.ts), whether the skin paints the colours — with the colour
+ * cards as that row's sub-row — and whether it sets the type. The home layout,
+ * the mascot and where it stands are the features' own rows, placed here by
+ * their manifests (D76). The font rows close it: the text and code sizes'
+ * steppers and the two custom families, carried by the host's theme service
+ * (font-preferences.ts) so the host's own font rows and this page stay one
+ * configuration.
  */
 
 /** The page's font face, set once and shared by every row. */
@@ -109,24 +109,17 @@ export function createSettingsAppearanceTab(): SettingsTab {
     const prefs = view.prefs
     const write = view.write
     const controls = view.controls
-    const paletteOptions: SegmentOption<Prefs['palette']>[] = [
-      { value: PALETTE_CLAUDE, label: copy('paletteClaude') },
-      { value: PALETTE_HOST, label: copy('paletteHost') },
-    ]
-    const typefaceOptions: SegmentOption<Prefs['typeface']>[] = [
-      { value: TYPEFACE_CLAUDE, label: copy('typefaceClaude') },
-      { value: TYPEFACE_HOST, label: copy('typefaceHost') },
-    ]
     const unavailable = fontFace === null || !fontFace.available
     return [
       ...brandRows(view),
+      // Both are the skin's own or the host's, nothing between: a switch, on for the skin's.
       {
         rank: 10,
         node: controls.row(
           'palette',
           copy('paletteTitle'),
           copy('paletteDesc'),
-          controls.segment(paletteOptions, prefs.palette, value => { write({ palette: value }) }),
+          controls.toggle(prefs.palette !== PALETTE_HOST, on => { write({ palette: on ? PALETTE_CLAUDE : PALETTE_HOST }) }),
         ),
       },
       // The cards belong to the skin's own colours: following the host leaves nothing to pick.
@@ -137,7 +130,7 @@ export function createSettingsAppearanceTab(): SettingsTab {
           'typeface',
           copy('typefaceTitle'),
           copy('typefaceDesc'),
-          controls.segment(typefaceOptions, prefs.typeface, value => { write({ typeface: value }) }),
+          controls.toggle(prefs.typeface !== TYPEFACE_HOST, on => { write({ typeface: on ? TYPEFACE_CLAUDE : TYPEFACE_HOST }) }),
         ),
       },
       // The font rows carry the host's own settings, so they stand whatever the

@@ -84,6 +84,11 @@ export const MESSAGE_ENTER_FLIGHT = 'flight'
 export const MESSAGE_ENTER_GROW = 'grow'
 export const MESSAGE_ENTER_MODES = [MESSAGE_ENTER_FLIGHT, MESSAGE_ENTER_GROW] as const
 
+/** How an open process group lays out its rows: the host's own list, or one bordered card of single-line rows. */
+export const PROCESS_ROWS_FLAT = 'flat'
+export const PROCESS_ROWS_COLUMN = 'column'
+export const PROCESS_ROWS_LAYOUTS = [PROCESS_ROWS_FLAT, PROCESS_ROWS_COLUMN] as const
+
 /** Who paints the colours: the skin's own palette, or the host's colour tokens left to the host and other theme plugins. */
 export const PALETTE_CLAUDE = 'claude'
 export const PALETTE_HOST = 'host'
@@ -167,10 +172,15 @@ export const BAN_LOCALE_ZH = 'zh'
 export const BAN_LOCALE_OFF = 'off'
 export const BAN_LOCALES = [BAN_LOCALE_EN, BAN_LOCALE_ZH, BAN_LOCALE_OFF] as const
 
-/** Home-page layouts. `classic` is the centered hero; `studio` is the dashboard form, Claude Code's own home. */
+/**
+ * Home-page layouts, in settings order. `off` leaves the host's own home page as
+ * it is; `classic` is the centered hero; `studio` is the dashboard form, Claude
+ * Code's own home.
+ */
+export const HOME_LAYOUT_OFF = 'off'
 export const HOME_LAYOUT_CLASSIC = 'classic'
 export const HOME_LAYOUT_STUDIO = 'studio'
-export const HOME_LAYOUTS = [HOME_LAYOUT_CLASSIC, HOME_LAYOUT_STUDIO] as const
+export const HOME_LAYOUTS = [HOME_LAYOUT_OFF, HOME_LAYOUT_CLASSIC, HOME_LAYOUT_STUDIO] as const
 
 /**
  * The conversation area's background: none, the DeepSeek site's static wash
@@ -233,6 +243,14 @@ export const USERNAME_MAX = 64
 /** Most quick-provider ids kept, and the longest id accepted. */
 export const QUICK_PROVIDERS_MAX = 64
 export const PROVIDER_ID_MAX = 128
+/**
+ * The sidebar's panel entries the reader took off the list (features/sidebar-entries):
+ * most ids kept, the longest id accepted, and the Plugins panel, which the host
+ * keeps on the list whatever is asked and so is never stored.
+ */
+export const SIDEBAR_HIDDEN_MAX = 32
+export const PANEL_ID_MAX = 128
+export const PLUGINS_PANEL_ID = 'plugins'
 /**
  * The custom price table (billing-table.ts): most rows kept, the longest model
  * name accepted, and the longest rate written as text — rates are decimal text
@@ -337,6 +355,10 @@ export const PREFS = {
   searchStyle: { type: 'choice', values: SEARCH_STYLES, default: SEARCH_STYLE_OVERLAY },
   /** Whether resting the pointer on the collapsed sidebar's toggle opens the sidebar over the page. */
   sidebarPeek: { type: 'boolean', default: true },
+  /** Whether the panel list carries the More menu's hidden entries and its Edit sidebar dialog. */
+  sidebarEntries: { type: 'boolean', default: true },
+  /** The panel ids that dialog took off the list; they stay reachable from More. */
+  sidebarHidden: { type: 'list', default: [], max: SIDEBAR_HIDDEN_MAX, entryMax: PANEL_ID_MAX, drop: [PLUGINS_PANEL_ID] },
   sidebarLayout: { type: 'choice', values: SIDEBAR_LAYOUTS, default: SIDEBAR_LAYOUT_RELAXED },
   ongoingIndicator: { type: 'choice', values: ONGOING_INDICATORS, default: ONGOING_INDICATOR_BREATHE },
   turnNav: { type: 'boolean', default: true },
@@ -351,6 +373,7 @@ export const PREFS = {
   chatReveal: { type: 'choice', values: CHAT_REVEAL_MODES, default: CHAT_REVEAL_OFF },
   caretMotion: { type: 'choice', values: CARET_MOTIONS, default: CARET_MOTION_TYPING },
   messageEnter: { type: 'choice', values: MESSAGE_ENTER_MODES, default: MESSAGE_ENTER_FLIGHT },
+  processRows: { type: 'choice', values: PROCESS_ROWS_LAYOUTS, default: PROCESS_ROWS_FLAT },
   /**
    * Whether code takes its face's ligatures. Off by default: a ligature folds
    * `==` into one long mark and `===` into a longer one, so a reader still

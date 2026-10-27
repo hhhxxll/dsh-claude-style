@@ -562,9 +562,10 @@ export default {
     // one move and the direction it holds, not the sign of it.
     const travelled = boxes[boxes.length - 1].width - boxes[0].width
     const toward = travelled < 0 ? -1 : 1
-    // The frame that carries the swap's first sample lays the hidden sizer out
-    // one way and the copy that is leaving the other, so the two readings come
-    // in a fraction of a pixel apart in the direction the box is about to move
+    // A sizer measures its wording in fractional pixels, so the frame that
+    // carries the swap's first sample lays it out a fraction of a pixel off the
+    // direction the box is about to move. That is not a direction change; every
+    // step and the total displacement still have to go the wording's way
     // (D77: the reading's own slack, with its reason, is in bounds.json).
     const slack = bound('swapBoxSlackPx')
     check('the box the swap runs in never reads as empty, holds its height, and moves the clock only where the words themselves changed',

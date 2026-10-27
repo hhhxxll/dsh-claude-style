@@ -10,7 +10,8 @@ import { copy } from './copy'
 
 /**
  * The settings page's General tab: the theme style, the username, the page's
- * own scale and the hover-open popovers.
+ * own scale and the hover-open popovers; the rendering engine is the sodium
+ * feature's own row, placed here by its manifest (D76).
  *
  * Each tab is a `{ id, label, rows(view) }` record: `rows` runs on every
  * render of the page (packages/client/src/features/settings/settings.ts) with the page's
@@ -144,7 +145,7 @@ export function createSettingsGeneralTab(): SettingsTab {
         node: controls.row(
           'autoPopover',
           copy('autoPopoverTitle'),
-          null,
+          copy('autoPopoverDesc'),
           controls.segment(autoPopoverOptions, prefs.autoPopover, value => { write({ autoPopover: value }) }),
         ),
       },

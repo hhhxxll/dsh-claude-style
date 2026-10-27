@@ -13,6 +13,7 @@ import { createSettingsGeneralTab } from './settings-tab-general'
 import { createSettingsMainWindowTab } from './settings-tab-main-window'
 import { createSettingsMotionTab } from './settings-tab-motion'
 import { createSettingsSidebarTab } from './settings-tab-sidebar'
+import { settingsTabIcon } from './settings-tab-icons'
 import { installThemeFlip } from './theme-flip'
 import { fontThemeOf, installFontPreferences } from './font-preferences'
 import { bindFontFace, bindFontContext, readFontFace } from './settings-tab-appearance'
@@ -102,6 +103,7 @@ export function ClaudeStyleSettingsTabStrip(props: { active: SettingsTabId, onPi
       'aria-selected': tab.id === props.active ? 'true' : 'false',
       onClick() { if (tab.id !== props.active) props.onPick(tab.id) },
     },
+    settingsTabIcon(tab.id),
     tab.label(),
   ))
   return React.createElement(ClaudeStyleSegmentGroup, { role: 'tablist', className: 'dsh-claude-settings-tabs' }, buttons)
@@ -112,8 +114,9 @@ export function ClaudeStyleSettingsTabStrip(props: { active: SettingsTabId, onPi
  * repository at the row's right end.
  *
  * The link opens in a new tab: the desktop window hands an http(s) popup to
- * the system's browser, so the GUI page keeps its state. The mark's own
- * address and paint are the stylesheet's business (settings.css).
+ * the system's browser, so the GUI page keeps its state. Its mark is all it
+ * shows at rest; the word beside it arrives on hover and on keyboard focus,
+ * growing the link into a button to the left of the mark (settings.css).
  */
 function ClaudeStyleSettingsHeading() {
   const label = copy('repository')
@@ -121,14 +124,18 @@ function ClaudeStyleSettingsHeading() {
     'div',
     { className: 'dsh-claude-settings-title' },
     React.createElement('span', null, copy('title')),
-    React.createElement('a', {
-      className: 'dsh-claude-settings-repo',
-      href: REPOSITORY_URL,
-      target: '_blank',
-      rel: 'noopener noreferrer',
-      title: label,
-      'aria-label': label,
-    }),
+    React.createElement(
+      'a',
+      {
+        className: 'dsh-claude-settings-repo',
+        href: REPOSITORY_URL,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        title: label,
+        'aria-label': label,
+      },
+      React.createElement('span', { className: 'dsh-claude-settings-repo-label' }, copy('repositoryButton')),
+    ),
   )
 }
 

@@ -3,6 +3,6 @@
   "group": "improvements",
   "order": 10,
   "external": false,
-  "zh": "状态环进行中时会一直呼吸：环本身跟着 2.4 秒一次的呼吸明暗起伏，游走的亮弧同时按 850 毫秒一圈转，两个周期不成整数倍，任何一刻看起来都不重样——原先只有亮弧在动、环本身是静止的，像机器在转，现在才像一盏在呼吸的灯。完成、等待与失败仍是亮起时呼吸三下然后停住：它们说的是一件事已经发生，留一个静止的环让人看见就够了。减弱动效档位下环完全静止。",
-  "en": "The state ring now breathes for as long as the turn runs: the band itself brightens and dims on a 2.4-second breath while the lit head travels round at 850ms per turn, and the two periods are not a whole-number multiple, so no two moments of the loop look alike — before this only the head moved and the band stood still, which read as a machine turning rather than as a lamp breathing. A finish, a waiting turn and a failure still breathe three times as they arrive and then hold: they report something that has already happened, and a still ring is enough to keep it in sight. Under reduced motion the ring holds completely still."
+  "zh": "状态环进行中时会一直呼吸 —— 环本身跟着 2.4 秒一次的呼吸明暗起伏，游走的亮弧同时按 850 毫秒一圈转，两个周期不成整数倍，任何一刻看起来都不重样——原先只有亮弧在动、环本身是静止的，像机器在转，现在才像一盏在呼吸的灯。完成、等待与失败仍是亮起时呼吸三下然后停住 —— 它们说的是一件事已经发生，留一个静止的环让人看见就够了。减弱动效档位下环完全静止。",
+  "en": "The state ring now breathes for as long as the turn runs — the band itself brightens and dims on a 2.4-second breath while the lit head travels round at 850ms per turn, and the two periods are not a whole-number multiple, so no two moments of the loop look alike — before this only the head moved and the band stood still, which read as a machine turning rather than as a lamp breathing. A finish, a waiting turn and a failure still breathe three times as they arrive and then hold — they report something that has already happened, and a still ring is enough to keep it in sight. Under reduced motion the ring holds completely still."
 }

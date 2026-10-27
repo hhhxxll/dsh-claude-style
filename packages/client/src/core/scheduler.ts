@@ -39,11 +39,13 @@ export interface Handles {
   workspace: FeatureHandle
   search: FeatureHandle
   sidebarPeek: FeatureHandle
+  sidebarEntries: FeatureHandle
   deepseekBackground: FeatureHandle
   turnNav: FeatureHandle
   restart: FeatureHandle
   chatFollow: FeatureHandle
   chatFold: ChatFoldHandle
+  processColumn: FeatureHandle
   chatWait: FeatureHandle
   chatReveal: FeatureHandle
   chatFiles: FeatureHandle

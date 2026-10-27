@@ -126,11 +126,11 @@
         })
         return out
       }
-      // The Motion tab's tree, for the two kinds of preview card read off it.
-      var renderMotion = function () {
+      // A settings tab's tree, for the preview cards read off it.
+      var renderSettingsTab = function (tab) {
         var react = window.__react
         react.rendering = true
-        react.states = { general: 'motion' }
+        react.states = { general: tab }
         var tree = Section({})
         react.rendering = false
         react.states = null
@@ -161,7 +161,7 @@
         // two wordings' animation names, delays and places are the taking-turns.
         r.settings.paintCards = (function () {
           var out = { cards: [], previews: {} }
-          var tree = renderMotion()
+          var tree = renderSettingsTab('motion')
           walk(tree, function (node) {
             var props = node.props || {}
             if (typeof props.className === 'string' && /(^| )dsh-claude-motion-card( |$)/.test(props.className)) {
@@ -354,7 +354,7 @@
         // boxes and the session row's box is read under each stored value.
         r.settings.ongoingCards = (function () {
           var out = { cards: [] }
-          var tree = renderMotion()
+          var tree = renderSettingsTab('motion')
           walk(tree, function (node) {
             var props = node.props || {}
             if (typeof props.className !== 'string' || !/(^| )dsh-claude-ongoing-card( |$)/.test(props.className)) return
@@ -489,9 +489,9 @@
           await sleep(120)
           return { following: following, pinned: pinned, custom: custom }
         })()
-        window.__pushForm({ modelPicker: false, mascot: 'off', sidebarSearch: false, palette: 'host' })
+        window.__pushForm({ modelPicker: false, mascot: 'off', sidebarSearch: false, palette: 'host', billingCurrency: 'off' })
         r.settings.parentsOff = { appearance: renderTab('appearance'), mainWindow: renderTab('main-window'), sidebar: renderTab('sidebar') }
-        window.__pushForm({ modelPicker: true, mascot: 'brand', sidebarSearch: true, palette: 'claude' })
+        window.__pushForm({ modelPicker: true, mascot: 'brand', sidebarSearch: true, palette: 'claude', billingCurrency: 'CNY' })
         // The rows that wait for another setting: the composer restyle off greys
         // the picker, its sub-rows, the permission control and the statistics'
         // figures; the footer takeover off greys the easter egg under it. Home
