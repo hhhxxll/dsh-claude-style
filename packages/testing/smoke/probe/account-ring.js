@@ -91,18 +91,20 @@
       }
       // The hover path is the one that must NOT go anywhere: the skin opens the
       // menu by pressing the row from script, and that press has no pointer of
-      // its own. The card the hover opened is folded again here, so the press
-      // reading below counts a card of its own and not this one.
+      // its own. The pointer is taken off again and the card it opened folded,
+      // so the press reading below counts a card of its own and no hover intent
+      // is still waiting on a timer when the page settles.
       var hover = async function () {
         var before = window.__ring.opened().length
         row.dispatchEvent(new MouseEvent('mouseenter'))
         await sleep(250)
         await probe.settle()
         var menu = document.querySelectorAll('[role="menu"]').length
+        row.dispatchEvent(new MouseEvent('mouseleave'))
         for (var shut = 0; shut < menu + 1; shut++) {
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
         }
-        await sleep(120)
+        await sleep(150)
         await probe.settle()
         return { opened: window.__ring.opened().slice(before), menu: menu, state: state() }
       }

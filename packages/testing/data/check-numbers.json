@@ -437,6 +437,12 @@
       "the ring stands around the face, not beside it: the same centre and a box wider than the image": [
         1
       ],
+      "the band is cut out of the box, not stroked inside it: a masked ring with no border and a lit sweep over a dim track": [
+        0
+      ],
+      "a hover over the row opens the menu and goes nowhere: only a real press answers the ring": [
+        0
+      ],
       "a press on an unread finish opens that session, and the account menu stays shut": [
         0,
         1
