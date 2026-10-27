@@ -18,8 +18,8 @@ export default {
     check('a session working is not news under the shipped setting, and the widest value draws it breathing',
       state(ring.running) === null && state(ring.runningAll) === 'running',
       JSON.stringify({ running: ring.running, all: ring.runningAll }))
-    check('the running ring breathes: an animation runs on the ring itself and never ends',
-      Array.isArray(ring.runningAnimations) && ring.runningAnimations.some((one) => one.playState === 'running'),
+    check('the running ring breathes, and the breath is the whole loop rather than three and out',
+      Array.isArray(ring.runningAnimations) && ring.runningAnimations.some((one) => one.playState === 'running' && one.on === 'self'),
       JSON.stringify(ring.runningAnimations))
     check('the ring stands around the face, not beside it: the same centre and a box wider than the image',
       ring.geometry !== null && ring.geometry.width > ring.geometry.photoWidth &&
@@ -29,8 +29,10 @@ export default {
       ring.geometry !== null && ring.geometry.masked === true && Number.parseFloat(ring.geometry.border) === 0 &&
         ring.geometry.sweep !== '' && ring.geometry.sweep !== 'none' && ring.geometry.track !== 'rgba(0, 0, 0, 0)',
       JSON.stringify(ring.geometry))
-    check('the running sweep turns on the ring\'s own layer, so the face under it stands still',
-      Array.isArray(ring.runningAnimations) && ring.runningAnimations.some((one) => one.on === '::before' && one.playState === 'running'),
+    check('the band and the sweep both move while a turn runs: the light breathes and the head travels',
+      Array.isArray(ring.runningAnimations) &&
+        ring.runningAnimations.some((one) => one.on === '::before' && one.playState === 'running') &&
+        ring.runningAnimations.some((one) => one.on === 'self' && one.playState === 'running'),
       JSON.stringify(ring.runningAnimations))
     check('an unread finish leaves the ring up, still after its three breaths rather than looping',
       state(ring.done) === 'done' && ring.done.pressed === true && ring.done.title !== null &&

@@ -618,6 +618,15 @@ body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-rin
 body[data-dsh-claude-style] .dsh-claude-account-ring:is([data-dsh-claude-account-ring="done"], [data-dsh-claude-account-ring="failed"], [data-dsh-claude-account-ring="waiting"])::before {
   animation: dsh-claude-pulse var(--dsh-claude-period-breathe) var(--dsh-claude-ease-in-out) 3;
 }
+/* A working turn is a lamp rather than a spinner: the band dims and brightens
+   while the lit head travels round it. The breath runs on the ring's own box,
+   so the track and the sweep rise and fall together, and its period is nearly
+   three turns of the head — the two never line up, so no two moments of the
+   loop look alike. A still band with something turning inside it reads as a
+   machine working; a light that brightens and settles reads as a session. */
+body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="running"] {
+  animation: dsh-claude-pulse var(--dsh-claude-period-breathe) var(--dsh-claude-ease-in-out) infinite;
+}
 /* A ring the reader may press answers a press: the row says so, and the face
    steps aside a little so the ring is what the pointer lands on. */
 body[data-dsh-claude-style] [data-dsh-claude-account-ring-press] {
@@ -626,6 +635,7 @@ body[data-dsh-claude-style] [data-dsh-claude-account-ring-press] {
 /* The pulse runs on opacity, which is the one thing that reads as a breath at
    every size; a reader who asked for less motion gets the ring already at
    rest — the sweep stays where it stands, so the state still reads. */
+body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] .dsh-claude-account-ring,
 body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] .dsh-claude-account-ring::before {
   animation: none;
 }

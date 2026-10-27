@@ -132,14 +132,19 @@ export default spec({ page: 'account-ring' }, ({ test }) => {
     t.expectThat.equal(Number.parseFloat(ring.border), 0, 'and no border is stroked inside it')
   })
 
-  test('the running sweep travels round a still face', async (t) => {
+  test('the running sweep travels round the face while the band itself breathes', async (t) => {
     await t.prefs({ accountRing: 'all' })
     const ring = await news(t, WORKING)
     t.expectThat.equal(ring.sweep !== null && ring.sweep !== 'none', true, `the lit sweep is a gradient (${ring.sweep})`)
     t.expectThat.equal(ring.track !== 'rgba(0, 0, 0, 0)', true, 'and the track under it is painted, so the gap shows')
     const spinning = ring.runs.filter((one) => one.playState === 'running')
-    t.expectThat.equal(spinning.length > 0, true, `something on the ring is moving (${spinning.length})`)
-    t.expectThat.equal(spinning.every((one) => one.on === '::before'), true, `and it is the sweep that moves, not the face's box (${JSON.stringify(spinning)})`)
+    t.expectThat.equal(spinning.some((one) => one.on === '::before'), true, `the sweep travels round the ring (${JSON.stringify(spinning)})`)
+    // The breath is what makes it a lamp rather than a spinner: the band's own
+    // box brightens and dims on a period that is not a whole number of turns of
+    // the head, so the two motions never line up.
+    t.expectThat.equal(spinning.some((one) => one.on === null), true, `and the band itself breathes (${JSON.stringify(spinning)})`)
+    const breath = spinning.find((one) => one.on === null)
+    t.expectThat.equal(breath.duration >= 1000, true, `the breath is slow enough to read as one (${breath.duration}ms)`)
   })
 
   test('a hover over the row goes nowhere, whatever the ring says', async (t) => {
