@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-27",
+  "group": "improvements",
+  "order": 9,
+  "external": false,
+  "zh": "账号头像外围的状态环改为贴边加粗的渐变环：环的内缘正好落在 18px 头像边上（原来离头像还有几像素空隙），描边从 1.5px 加粗到 3px，颜色改成同色系的锥形渐变——进行中是「暗轨 + 一段游走的亮弧」，完成、等待与失败是整圈的渐深渐浅闭环；环改用径向遮罩从方框里挖出来，分数缩放下四边不再粗细不一。同时去掉头像行的装饰性投影，悬浮只留底色。",
+  "en": "The state ring around the account's face now sits on the edge of the picture in a thicker gradient: its inner edge is the 18px face itself (it used to leave a few pixels of air), the band goes from 1.5px to 3px, and the paint is a conic gradient in the state's own colour — a working turn is a dim track with one lit arc travelling round it, while a finish, a waiting turn and a failure are a whole circle shading from a quiet edge to the state's colour and back. The band is cut out of its box by a radial mask, so fractional page zooms no longer make the four sides read as four widths. The row also drops its decorative drop shadow: a hover is its plate and nothing else."
+}

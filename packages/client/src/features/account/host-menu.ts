@@ -1,6 +1,7 @@
 import { SETTINGS_BUTTON_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { findFootArea, findHostMenu } from '@dsh-claude-style/engine/host'
 import { hasSkinClass } from '@dsh-claude-style/engine/dom'
+import { programmaticPress } from '../../shared/popover'
 
 /** Rhythm and give-up point of the poll for the host's account menu after the trigger's own click. */
 const MENU_LOOK_INTERVAL_MS = 40
@@ -160,15 +161,17 @@ export function createHostAccountMenu(options: { close(): void }) {
 
   /**
    * Open the host's account menu for the hover preference. The trigger opens
-   * on its own onClick, so one click is the whole press: the extra
-   * pointerdown/mouseup pair realClick adds reaches any host handler that
-   * acts on a press, and the click that follows then toggles the just-opened
-   * menu shut.
+   * on its own onClick, so one click is the whole press.
+   *
+   * The press is marked as the skin's own (shared/popover.ts::programmaticPress)
+   * and not the reader's: the ring around the face turns a REAL press into a way
+   * to the session it names, and a hover that opened the menu would otherwise
+   * be read as that press and carry the reader off mid-hover.
    */
   function openAccountMenu() {
     const trigger = hostAccountTrigger()
     if (trigger === null) return
-    trigger.click()
+    programmaticPress(trigger)
   }
 
   return {

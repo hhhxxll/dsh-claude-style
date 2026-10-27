@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-27",
+  "group": "fixes",
+  "order": 6,
+  "external": false,
+  "zh": "修好「头像挂着状态环时，鼠标只是悬停过去就被带到别的会话」：自动展开账号菜单是靠脚本点击头像行实现的，而状态环把这一次点击当成了读者本人按下的，于是环一亮、指针一进到头像上就跳走。现在环只回应真正的按压——脚本发起的点击与键盘激活都不算。",
+  "en": "Fixed the ring carrying the reader off to another session on a mere hover: the account menu opens on hover by pressing its own row from script, and the ring read that press as the reader's, so arriving at the face while a ring was up navigated away. The ring now answers real presses only — a press the skin makes itself, and a keyboard activation, are both left alone."
+}

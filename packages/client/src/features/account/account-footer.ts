@@ -10,7 +10,7 @@ import { createAccountRows } from './rows'
 import { createAccountSurface } from './surface'
 import type { AccountSurfaceMode } from './surface'
 import { createAccountDrawer } from './account-drawer'
-import { POPOVER_CLOSE_DELAY, POPOVER_OPEN_DELAY, closeOtherPopovers, createHoverIntent, pressKeepsPopoverOpen, registerPopover, unregisterPopover } from '../../shared/popover'
+import { POPOVER_CLOSE_DELAY, POPOVER_OPEN_DELAY, closeOtherPopovers, createHoverIntent, isProgrammaticPress, pressKeepsPopoverOpen, registerPopover, unregisterPopover } from '../../shared/popover'
 import { inPageBox } from '../../shared/page-zoom'
 import type { HostContext } from '@dsh-claude-style/engine/host'
 import type { CloseReason, FeatureHandle } from '@dsh-claude-style/engine/scheduler'
@@ -302,7 +302,15 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     // into a way there: it runs ahead of both the host's toggle and the skin's
     // own open, and a press it answers reaches neither. Stopping the immediate
     // propagation is what keeps a second listener on this same row quiet.
+    //
+    // Only the READER's press counts. The hover preference opens the menu by
+    // pressing this same row from script (host-menu.ts), and a synthetic click
+    // carries no pointer of its own — `detail` stays 0 for it and for a keyboard
+    // activation alike. Reading that number is what keeps a hover from carrying
+    // the reader to another session.
     const reach = (e: Event) => {
+      if (isProgrammaticPress()) return
+      if (e instanceof MouseEvent && e.detail === 0) return
       if (!ring.jump()) return
       e.preventDefault()
       e.stopImmediatePropagation()

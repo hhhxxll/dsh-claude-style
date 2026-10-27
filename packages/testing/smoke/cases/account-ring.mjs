@@ -25,10 +25,20 @@ export default {
       ring.geometry !== null && ring.geometry.width > ring.geometry.photoWidth &&
         ring.geometry.radius === '50%' && Math.abs(ring.geometry.offsetX) <= 1 && Math.abs(ring.geometry.offsetY) <= 1,
       JSON.stringify(ring.geometry))
+    check('the band is cut out of the box, not stroked inside it: a masked ring with no border and a lit sweep over a dim track',
+      ring.geometry !== null && ring.geometry.masked === true && Number.parseFloat(ring.geometry.border) === 0 &&
+        ring.geometry.sweep !== '' && ring.geometry.sweep !== 'none' && ring.geometry.track !== 'rgba(0, 0, 0, 0)',
+      JSON.stringify(ring.geometry))
+    check('the running sweep turns on the ring\'s own layer, so the face under it stands still',
+      Array.isArray(ring.runningAnimations) && ring.runningAnimations.some((one) => one.on === '::before' && one.playState === 'running'),
+      JSON.stringify(ring.runningAnimations))
     check('an unread finish leaves the ring up, still after its three breaths rather than looping',
       state(ring.done) === 'done' && ring.done.pressed === true && ring.done.title !== null &&
         (!Array.isArray(ring.doneAnimations) || ring.doneAnimations.every((one) => one.playState !== 'running')),
       JSON.stringify({ done: ring.done, animations: ring.doneAnimations }))
+    check('a hover over the row opens the menu and goes nowhere: only a real press answers the ring',
+      ring.hoverDone !== undefined && ring.hoverDone.opened.length === 0 && state(ring.hoverDone) === 'done',
+      JSON.stringify(ring.hoverDone))
     check('a press on an unread finish opens that session, and the account menu stays shut',
       ring.pressDone !== undefined && ring.pressDone.opened.length === 1 && ring.pressDone.menu === 0,
       JSON.stringify(ring.pressDone))

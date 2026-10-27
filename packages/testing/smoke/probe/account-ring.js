@@ -30,18 +30,27 @@
         return { at: label, state: state(), rings: faces().length, pressed: row.hasAttribute(PRESS), title: row.getAttribute('title') }
       }
       // The ring's own animations, read the way the behaviour fixtures read
-      // them: what plays on the ring's element, and for how long.
+      // them: what plays on the ring's element, and for how long. The sweep
+      // turns on the ::before, whose animation still reports the ring as its
+      // target — the pseudo-element is named so a reading can tell the two
+      // apart.
       var animations = function () {
         return document.getAnimations()
           .filter(function (animation) {
             return animation.effect !== null && animation.effect.target instanceof Element && animation.effect.target.matches(RING)
           })
           .map(function (animation) {
-            return { playState: animation.playState, duration: Number(animation.effect.getComputedTiming().duration) }
+            return {
+              playState: animation.playState,
+              duration: Number(animation.effect.getComputedTiming().duration),
+              on: animation.effect.pseudoElement || 'self',
+            }
           })
       }
       // Where the ring stands against the face it surrounds: the same centre,
-      // and a ring wider than the image so the border shows outside it.
+      // and a box wider than the image so the band shows outside it. The band is
+      // cut out of the box rather than stroked, so the reading carries the mask
+      // and the gradient the paint is made of.
       var geometry = function () {
         var face = faces()[0]
         var photo = row.querySelector('img')
@@ -49,29 +58,53 @@
         var box = face.getBoundingClientRect()
         var pic = photo.getBoundingClientRect()
         var style = getComputedStyle(face)
+        var sweep = getComputedStyle(face, '::before')
         return {
           width: Math.round(box.width),
           height: Math.round(box.height),
           photoWidth: Math.round(pic.width),
           radius: style.borderTopLeftRadius,
           border: style.borderTopWidth,
-          colour: style.borderTopColor,
+          masked: style.maskImage !== 'none' && style.maskImage !== '',
+          track: style.backgroundColor,
+          sweep: sweep.backgroundImage,
+          colour: style.getPropertyValue('--account-ring-ink').trim(),
           offsetX: Math.round(box.left + box.width / 2 - (pic.left + pic.width / 2)),
           offsetY: Math.round(box.top + box.height / 2 - (pic.top + pic.height / 2)),
         }
       }
       // One press, with the row's own handlers in place: the state afterwards and
-      // whether the account menu came up behind it.
+      // whether the account menu came up behind it. The press carries `detail: 1`
+      // the way a pointer's does — the feature reads that number to tell the
+      // reader's press from the click the hover preference presses with.
       var press = async function () {
         var before = window.__ring.opened().length
-        row.click()
+        var menus = document.querySelectorAll('[role="menu"]').length
+        row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
         await sleep(150)
         await probe.settle()
         return {
           opened: window.__ring.opened().slice(before),
-          menu: document.querySelectorAll('[role="menu"]').length,
+          menu: document.querySelectorAll('[role="menu"]').length - menus,
           state: state(),
         }
+      }
+      // The hover path is the one that must NOT go anywhere: the skin opens the
+      // menu by pressing the row from script, and that press has no pointer of
+      // its own. The card the hover opened is folded again here, so the press
+      // reading below counts a card of its own and not this one.
+      var hover = async function () {
+        var before = window.__ring.opened().length
+        row.dispatchEvent(new MouseEvent('mouseenter'))
+        await sleep(250)
+        await probe.settle()
+        var menu = document.querySelectorAll('[role="menu"]').length
+        for (var shut = 0; shut < menu + 1; shut++) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        }
+        await sleep(120)
+        await probe.settle()
+        return { opened: window.__ring.opened().slice(before), menu: menu, state: state() }
       }
       r.ring = {}
       r.ring.rest = await settle('rest')
@@ -91,6 +124,9 @@
       r.ring.done = await settle('done')
       r.ring.doneAnimations = animations()
       r.ring.doneGeometry = geometry()
+      // The hover the ring must not answer: an arrival at the row opens the menu
+      // and leaves the reader where they were.
+      r.ring.hoverDone = await hover()
       r.ring.pressDone = await press()
       // A turn that fails keeps the ring up and names the session it stands for.
       window.__ring.setCurrent('study-session')
@@ -110,7 +146,7 @@
       window.__ring.setStatus('side-quest', { running: true, pendingInteraction: { kind: 'approval' } })
       r.ring.waiting = await settle('waiting')
       r.ring.waitingAnimations = animations()
-      r.ring.waitingColour = faces()[0] ? getComputedStyle(faces()[0]).borderTopColor : null
+      r.ring.waitingColour = faces()[0] ? getComputedStyle(faces()[0]).getPropertyValue('--account-ring-ink').trim() : null
       // The setting off hands the row back bare, whatever the sessions say.
       window.__pushForm({ accountRing: 'off' })
       r.ring.off = await settle('off')

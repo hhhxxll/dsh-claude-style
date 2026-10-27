@@ -26,6 +26,10 @@ body[data-dsh-claude-style] .dsh-claude-account-btn {
   /* The ring is drawn outside the row's box, so the row is its containing
      block rather than the foot area above it. */
   position: relative;
+  /* No drop shadow under the plate, for the reason the host row states below:
+     the ring is what stands out from the face, and a shadow inside it reads as
+     a second ring. */
+  box-shadow: none;
   transition: background-color var(--dsh-claude-timing-feedback);
 }
 body[data-dsh-claude-style] .dsh-claude-account-btn:hover,
@@ -278,18 +282,26 @@ body[data-dsh-claude-style] [data-dsh-claude-account-host-row] {
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dsh-claude-timing-feedback);
+  /* The row answers the pointer with its plate and nothing else. This is
+     written out rather than left to the cascade: the host's own trigger rule
+     carries a background on hover and no shadow, a theme plugin or the desktop
+     frame can still add one, and a drop shadow under an 18px disc inside a 24px
+     ring reads as a second ring around the first. */
+  box-shadow: none;
 }
 body[data-dsh-claude-style] [data-dsh-claude-account-host-row]:hover {
   background: var(--dsh-claude-hover-bg, rgba(0, 0, 0, 0.08));
+  box-shadow: none;
 }
 /* The host's own avatar keeps its picture; only its box is normalised to this
-   row's 18px circle. */
+   row's 18px circle. It carries no shadow either, for the same reason. */
 body[data-dsh-claude-style] [data-dsh-claude-account-host-row] img {
   width: 18px;
   height: 18px;
   flex: none;
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: none;
 }
 /* The chevron is the skin's own: the host row does not draw one. */
 body[data-dsh-claude-style] [data-dsh-claude-account-host-row]::after {
@@ -505,12 +517,19 @@ body[data-dsh-claude-style] .dsh-claude-account-popover-body {
    `overflow: hidden`, so a shadow or a border on it would be cut square, and
    the host row's ::after is already the chevron.
 
-   The span is 24px around an 18px face: 3px of air either side, then a 1.5px
-   line. Its place is the face's, which the row's own geometry fixes — 8px of
-   padding in the wide sidebar, a centred face in the rail's 36px and 28px
-   boxes — so three rules cover every shape the row takes and nothing is
-   measured at runtime. */
+   The band is CUT out of the box, not stroked inside it. A 24px box with 3px
+   struck out of the middle leaves a 18px hole — the face's own diameter — so
+   the ring's inner edge sits on the picture instead of a few pixels off it.
+   That is also why the thickness is a length in a gradient rather than a
+   border: a border is rounded per side at fractional page zooms, and the four
+   sides then read as four different widths around a circle.
+
+   The paint is two layers: the span is the low track, and its ::before is the
+   lit sweep (a conic gradient in the state's own colour). Only the sweep
+   moves, so a running turn reads as a light travelling round a still face. */
 body[data-dsh-claude-style] .dsh-claude-account-ring {
+  --account-ring-ink: transparent;
+  --account-ring-sweep: none;
   position: absolute;
   left: 5px;
   top: 50%;
@@ -518,7 +537,7 @@ body[data-dsh-claude-style] .dsh-claude-account-ring {
   height: 24px;
   margin-top: -12px;
   box-sizing: border-box;
-  border: 1.5px solid transparent;
+  border: 0;
   border-radius: 50%;
   corner-shape: round;
   pointer-events: none;
@@ -526,6 +545,19 @@ body[data-dsh-claude-style] .dsh-claude-account-ring {
      own edges: keeping it in the row's paint order keeps it out of the way of
      the card the row anchors. */
   z-index: 0;
+  background: color-mix(in srgb, var(--account-ring-ink) 22%, transparent);
+  /* The inner 3px and the fringe above it: the half pixel past the band is the
+     anti-aliasing shoulder, without which the cut edge aliases into a dashed
+     circle at the rail's 1x density. */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+}
+body[data-dsh-claude-style] .dsh-claude-account-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--account-ring-sweep);
 }
 body[data-dsh-claude-style] [data-dsh-claude-part~="sidebar-root"][data-dsh-claude-part~="sidebar-collapsed"] .dsh-claude-account-ring {
   left: 6px;
@@ -533,26 +565,58 @@ body[data-dsh-claude-style] [data-dsh-claude-part~="sidebar-root"][data-dsh-clau
 html[data-windows-titlebar] body[data-dsh-claude-style][data-dsh-claude-footer-takeover] [data-dsh-claude-part~="sidebar-root"][data-dsh-claude-part~="sidebar-collapsed"] .dsh-claude-account-ring {
   left: 2px;
 }
+/* A working turn: a lit head travelling round a dim track. The gradient opens
+   on three quarters of nothing so the sweep reads as one arc with a head on it
+   rather than as a spinner in a full ring, and the gap is what tells a working
+   turn apart from a finished one at a glance. */
 body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="running"] {
-  border-color: var(--dsh-claude-account-running);
-  animation: dsh-claude-pulse var(--dsh-claude-period-breathe) var(--dsh-claude-ease-in-out) infinite;
+  --account-ring-ink: var(--dsh-claude-account-running);
+  --account-ring-sweep: conic-gradient(
+    from 0deg,
+    transparent 0deg 250deg,
+    color-mix(in srgb, var(--dsh-claude-account-running) 35%, transparent) 300deg,
+    var(--dsh-claude-account-running) 360deg
+  );
+}
+body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="running"]::before {
+  animation: dsh-claude-ongoing-spin var(--dsh-claude-period-spin) linear infinite;
+}
+/* The three states that want a look are whole circles: the gradient runs from
+   a quiet edge up to the state's own colour and back, and its ends meet on the
+   same value so the seam has nothing to show. */
+body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="waiting"] {
+  --account-ring-ink: var(--dsh-claude-account-waiting);
+  --account-ring-sweep: conic-gradient(
+    from -90deg,
+    color-mix(in srgb, var(--dsh-claude-account-waiting) 45%, transparent),
+    var(--dsh-claude-account-waiting) 55%,
+    color-mix(in srgb, var(--dsh-claude-account-waiting) 45%, transparent)
+  );
+}
+body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="done"] {
+  --account-ring-ink: var(--dsh-claude-account-done);
+  --account-ring-sweep: conic-gradient(
+    from -90deg,
+    color-mix(in srgb, var(--dsh-claude-account-done) 45%, transparent),
+    var(--dsh-claude-account-done) 55%,
+    color-mix(in srgb, var(--dsh-claude-account-done) 45%, transparent)
+  );
+}
+body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="failed"] {
+  --account-ring-ink: var(--dsh-claude-account-failed);
+  --account-ring-sweep: conic-gradient(
+    from -90deg,
+    color-mix(in srgb, var(--dsh-claude-account-failed) 45%, transparent),
+    var(--dsh-claude-account-failed) 55%,
+    color-mix(in srgb, var(--dsh-claude-account-failed) 45%, transparent)
+  );
 }
 /* A finished or a failed turn is news the reader can read at a glance, so the
    ring breathes three times as it arrives and then stays: the shared pulse,
-   stopped, is the static ring. */
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="done"],
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="failed"],
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="waiting"] {
+   stopped, is the static ring. It breathes on the sweep, so the track under it
+   holds still while it arrives. */
+body[data-dsh-claude-style] .dsh-claude-account-ring:is([data-dsh-claude-account-ring="done"], [data-dsh-claude-account-ring="failed"], [data-dsh-claude-account-ring="waiting"])::before {
   animation: dsh-claude-pulse var(--dsh-claude-period-breathe) var(--dsh-claude-ease-in-out) 3;
-}
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="waiting"] {
-  border-color: var(--dsh-claude-account-waiting);
-}
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="done"] {
-  border-color: var(--dsh-claude-account-done);
-}
-body[data-dsh-claude-style] .dsh-claude-account-ring[data-dsh-claude-account-ring="failed"] {
-  border-color: var(--dsh-claude-account-failed);
 }
 /* A ring the reader may press answers a press: the row says so, and the face
    steps aside a little so the ring is what the pointer lands on. */
@@ -561,7 +625,7 @@ body[data-dsh-claude-style] [data-dsh-claude-account-ring-press] {
 }
 /* The pulse runs on opacity, which is the one thing that reads as a breath at
    every size; a reader who asked for less motion gets the ring already at
-   rest. */
-body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] .dsh-claude-account-ring {
+   rest — the sweep stays where it stands, so the state still reads. */
+body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] .dsh-claude-account-ring::before {
   animation: none;
 }
