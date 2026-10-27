@@ -8,7 +8,7 @@
  *
  * @capability account-ring
  * @features account
- * @risk A failure in another session goes unnoticed until the reader happens to open it, or a ring bright enough to say so quietly takes the account menu away from its own row.
+ * @risk An error in the open conversation goes unnoticed, a failure elsewhere distracts from the conversation on screen, or the ring takes the account menu away from its own row.
  */
 import { spec } from '../../fixtures/behaviour.mjs'
 
@@ -101,6 +101,18 @@ const FINISHED = () => {
   window.__ring.setStatus('side-quest', { running: false, completionUnread: true })
 }
 
+/**
+ * The reader opening or closing the sidebar. The stand-in writes the host's own
+ * collapse marker on the frame, which is the fact the ring reads off the row's
+ * ancestors to decide it has a seat; the page starts closed, because the rail is
+ * where the ring lives.
+ */
+async function sidebar(t, closed) {
+  await t.page.evaluate((isClosed) => window.__ring.setSidebar(isClosed), closed)
+  await t.settle()
+  return reading(t)
+}
+
 export default spec({ page: 'account-ring' }, ({ test }) => {
   test('the row starts bare, and a session working is not news under the setting the host ships with', async (t) => {
     await t.settle()
@@ -176,29 +188,48 @@ export default spec({ page: 'account-ring' }, ({ test }) => {
     t.expectThat.equal(pressed.menus, 0, 'and the account menu did not come up behind it')
   })
 
-  test('a failed turn holds the ring until its session is read, and its press goes to it', async (t) => {
-    const failed = await news(t, () => {
+  test('a tool error asks only in the conversation on screen', async (t) => {
+    const here = await news(t, () => {
+      window.__ring.setCurrent('study-session')
+      window.__ring.setStatus('study-session', { running: true })
+      window.__ring.toolError('study-session')
+    })
+    t.expectThat.equal(here.state, 'failed', 'the open conversation reports its tool error')
+    const elsewhere = await news(t, () => window.__ring.setCurrent('side-quest'))
+    t.expectThat.equal(elsewhere.state, null, 'the same error is quiet once that conversation is not on screen')
+  })
+
+  test('only the conversation on screen reports its failure, until a later turn of it ends well', async (t) => {
+    const hidden = await news(t, () => {
       window.__ring.setCurrent('study-session')
       window.__ring.fail('side-quest')
     })
-    t.expectThat.equal(failed.state, 'failed', 'the ring reports the failure')
-    t.expectThat.equal(failed.pressed, true, 'and the row is a press away from the session that failed')
-    // Another session finishing is not an answer to this one's failure.
-    const elsewhere = await news(t, () => {
-      window.__ring.setStatus('other-session', { running: false, completionUnread: true })
-    })
+    t.expectThat.equal(hidden.state, null, 'a failure in another session stays quiet')
+    const failed = await news(t, () => window.__ring.setCurrent('side-quest'))
+    t.expectThat.equal(failed.state, 'failed', 'opening that conversation shows the failure it carries')
+    t.expectThat.equal(failed.pressed, true, 'and its row is a press away from that conversation')
+    // The agent reads its own tool error and carries on: the turn it was in ends
+    // well a moment later. That end is not the conversation working again.
+    const carried = await news(t, () => window.__ring.endTurn('side-quest', 'completed'))
+    t.expectThat.equal(carried.state, 'failed', 'the failure outlives the turn it happened in')
+    const elsewhere = await news(t, () => window.__ring.setStatus('other-session', { running: false, completionUnread: true }))
     t.expectThat.equal(elsewhere.state, 'failed', 'a failure outranks a finish elsewhere')
-    t.expectThat.equal(elsewhere.colour, failed.colour, 'and it keeps the failure colour')
     const pressed = await pressRow(t)
-    t.expectThat.equal(pressed.opened.length, 1, 'the press went to one session')
-    t.expectThat.equal(pressed.opened[0], 'side-quest', 'and that session is the one that failed')
+    t.expectThat.equal(pressed.opened.length, 1, 'the press went to one conversation')
+    t.expectThat.equal(pressed.opened[0], 'side-quest', 'and that conversation is the one that failed')
     t.expectThat.equal(pressed.menus, 0, 'and it did not open the account menu')
-    // Reading the failure is what answers it: the news is spent, not worn away.
+    // The next turn ends well: the failure is answered, and the finish that was
+    // standing behind it is now the loudest thing left.
     const settled = await news(t, () => {
+      window.__ring.nextTurn('side-quest')
+      window.__ring.endTurn('side-quest', 'completed')
+    })
+    t.expectThat.equal(settled.state, 'done', 'with the failure answered, the finish elsewhere is what asks')
+    const bare = await news(t, () => {
       window.__ring.setStatus('other-session', { running: false, completionUnread: false })
     })
-    t.expectThat.equal(settled.state, null, 'with the failure read, nothing asks any more')
-    t.expectThat.equal(settled.rings, 0, 'and the ring is gone from the row')
+    t.expectThat.equal(bare.state, null, 'nothing asks any more')
+    t.expectThat.equal(bare.rings, 0, 'and the ring is gone from the row')
   })
 
   test('a turn waiting on the reader asks in its own colour, and the menu is the host\'s again when nothing asks', async (t) => {
@@ -229,5 +260,26 @@ export default spec({ page: 'account-ring' }, ({ test }) => {
     const still = await reading(t)
     t.expectThat.equal(still.state, 'running', 'the state still reports')
     t.expectThat.equal(still.runs.every((one) => one.playState !== 'running' || one.duration === 0), true, 'and nothing plays under reduced motion')
+  })
+
+  test('opening the sidebar hands the row back whole, and closing it brings the ring back', async (t) => {
+    const waiting = await news(t, FINISHED)
+    t.expectThat.equal(waiting.state, 'done', 'the ring stands in the collapsed rail')
+    t.expectThat.equal(waiting.pressed, true, 'and the row answers a press with that session')
+    // The reader opens the sidebar: the session list above says everything the
+    // ring would, so the row is the host's own again in all three ways — no
+    // mark, no words on it, and a press that opens the account card.
+    const opened = await sidebar(t, false)
+    t.expectThat.equal(opened.state, null, `opening the sidebar takes the mark off the row (${opened.state})`)
+    t.expectThat.equal(opened.rings, 0, 'and the ring leaves the page')
+    t.expectThat.equal(opened.pressed, false, 'the row no longer promises a press elsewhere')
+    t.expectThat.equal(opened.title, null, 'and nothing is written on it')
+    const pressed = await pressRow(t)
+    t.expectThat.equal(pressed.opened.length, 0, `the press opened no session (${JSON.stringify(pressed.opened)})`)
+    t.expectThat.equal(pressed.menus > 0, true, 'and the account menu came up, as the host draws it')
+    // Closing it again: the news that was waiting is still waiting.
+    const back = await sidebar(t, true)
+    t.expectThat.equal(back.state, 'done', 'closing the sidebar brings the finish back')
+    t.expectThat.equal(back.pressed, true, 'and the row answers a press with it again')
   })
 })

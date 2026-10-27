@@ -1,4 +1,5 @@
 import { ACCOUNT_RING_ATTR, ACCOUNT_RING_PRESS_ATTR } from '../../constants'
+import { SIDEBAR_COLLAPSED_ATTRIBUTE } from '@dsh-claude-style/contracts/dom'
 import { ACCOUNT_RING_ALL, ACCOUNT_RING_OFF } from '@dsh-claude-style/contracts/prefs'
 import type { Prefs } from '@dsh-claude-style/contracts/prefs'
 import { hostSessions, hostUiSession, hostUiWorkspace } from '@dsh-claude-style/engine/host'
@@ -15,13 +16,28 @@ interface RingSession {
   id: string
   /** The name the reader knows it by; the ring's tooltip quotes it. */
   title: string
-  /** A turn of it failed, held until a turn of it ends any other way. */
-  failed: boolean
+  /**
+   * The turn that went wrong, held until a later turn of this session ends any
+   * other way. The number is what keeps a failure alive: an agent that reads its
+   * own tool error and carries on ends the *same* turn well a few seconds later,
+   * and that end is not the success that answers the failure — the next turn is.
+   * A host that reports no turn number says `UNKNOWN_TURN`.
+   */
+  failedTurn: number | null
+  /**
+   * The highest turn whose failure has already been answered — read by the
+   * reader, or closed by a later turn that ended well. A feed replay carries the
+   * old failure again, and this is what keeps it from coming back.
+   */
+  spentTurn: number | null
   /** A turn of it finished unread, cleared when a turn of it starts again. */
   done: boolean
   /** What the host's status snapshot says of it, without the failure above. */
   held: RingState | null
 }
+
+/** A failure the host did not say which turn it belonged to. */
+const UNKNOWN_TURN = -1
 
 /** What the ring reads, and what a press on it would do. */
 export interface RingReading {
@@ -53,42 +69,64 @@ function rank(state: RingState): number {
   return RING_STATES.indexOf(state)
 }
 
-/** Whether a turn's end is a failure the ring keeps. */
-function failedEvent(event: HostSessionEvent): boolean {
+/** Whether a turn's end is a failure, and which turn it belongs to. */
+function failedTurnOf(event: HostSessionEvent): number | null {
   if (event.type === 'turn/end') {
     const kind = event.data?.reason?.kind
-    return kind === 'error' || kind === 'blocked'
+    if (kind !== 'error' && kind !== 'blocked') return null
+    return typeof event.data?.turn === 'number' ? event.data.turn : UNKNOWN_TURN
   }
   if (event.type === 'tool/result') {
     // A tool the reader aborted says nothing about the session: the turn
     // reports its own end, and an AbortError is that end arriving early.
-    return event.data?.message?.isError === true && event.data?.error?.name !== 'AbortError'
+    if (event.data?.message?.isError !== true || event.data?.error?.name === 'AbortError') return null
+    return typeof event.data?.turn === 'number' ? event.data.turn : UNKNOWN_TURN
   }
-  return false
+  return null
+}
+
+/** The turn a turn's end closed, when the host numbered it. */
+function turnOf(event: HostSessionEvent): number | null {
+  if (event.type !== 'turn/end') return null
+  return typeof event.data?.turn === 'number' ? event.data.turn : null
 }
 
 /**
  * The ring around the account's face: one look at it says whether anything in
- * another session wants the reader. The states and what clears them live here;
- * the paint is features/account/account-footer.css and the press is
- * bindHostRowHover in account-footer.ts.
+ * the open conversation wants the reader, or another session has finished or is
+ * waiting. The states and what clears them live here; the paint is
+ * features/account/account-footer.css and the press is bindHostRowHover in
+ * account-footer.ts.
  *
  * The host offers two signals, and the ring needs both. `uiSession.sessionStatus`
  * carries one entry per session (running, waiting on the reader, finished
  * unread) and costs nothing to follow. It cannot say whether a turn *failed* —
  * that lives only in a session's own event feed, so the ring follows the feed of
- * every session that is running (one to three at a time) and keeps what it
- * learned once that session stops.
+ * every session that is running, and of one whose failure is still unanswered.
  */
 export function createAccountRing(ctx: HostContext, options: RingOptions): AccountRing {
   let row: HTMLElement | null = null
   let ring: HTMLElement | null = null
   let setting: string = ACCOUNT_RING_OFF
   const sessions = new Map<string, RingSession>()
-  const followed = new Map<string, () => void>()
+  const followed = new Map<string, {
+    stop: () => void
+    feed: HostSnapshotSource<{ entries: unknown[], change?: { kind?: string, entries?: unknown[] } }>
+  }>()
   let statusSeen: unknown = null
   let stopStatus: (() => void) | null = null
   let current: RingReading = { state: null, targetId: null, title: null }
+
+  /**
+   * Whether the sidebar stands collapsed into its rail, which is the only place
+   * the ring is drawn: expanded, the session list above the row says everything
+   * the ring would, and a mark on a row the reader reads as a name and a menu is
+   * noise. The frame carries the collapse marker only while the sidebar is
+   * closed, and the row sits under it on both sides of the toggle.
+   */
+  function inRail(): boolean {
+    return row !== null && row.closest(`[${SIDEBAR_COLLAPSED_ATTRIBUTE}]`) !== null
+  }
 
   /** The session the reader is looking at: they can see it, so it asks for nothing. */
   function currentId(): string | null {
@@ -99,7 +137,7 @@ export function createAccountRing(ctx: HostContext, options: RingOptions): Accou
   function sessionFor(id: string): RingSession {
     let held = sessions.get(id)
     if (held === undefined) {
-      held = { id, title: id, failed: false, done: false, held: null }
+      held = { id, title: id, failedTurn: null, spentTurn: null, done: false, held: null }
       sessions.set(id, held)
     }
     return held
@@ -136,22 +174,46 @@ export function createAccountRing(ctx: HostContext, options: RingOptions): Accou
       // what happened inside it, the status says whether the turn is over.
       held.done = id !== me && status.completionUnread === true
       held.held = status.pendingInteraction ? 'waiting' : status.running === true ? 'running' : null
-      if (status.running === true) follow(id)
+      // A session that is still running is watched for what happens in it, and
+      // so is one whose failure is unanswered: the next turn's end is the word
+      // that answers it. The open conversation is watched even after it stops,
+      // because a status update can otherwise drop its last event from sight.
+      const watching = id === me || status.running === true || held.failedTurn !== null
+      if (watching) follow(id)
       else unfollow(id)
     }
     // A session the host stopped listing is gone: its ring is spent.
     for (const id of [...sessions.keys()]) if (!seen.has(id)) sessions.delete(id)
   }
 
+  /**
+   * Read what a session's feed says about it. A failure is kept until a turn
+   * that is not the one it belongs to ends any other way — an agent that reads
+   * its own tool error and carries on ends the same turn well a moment later,
+   * and that is not the success that answers the failure.
+   */
   function take(held: RingSession, entries: unknown): void {
     if (!Array.isArray(entries)) return
     for (const item of entries) {
       const event = (item as { event?: HostSessionEvent } | null)?.event
       if (event === undefined || event === null || typeof event.type !== 'string') continue
-      if (failedEvent(event)) held.failed = true
-      // A turn that ended any way but a failure is the session working again:
-      // the failure it carried is answered, and the ring lets it go.
-      else if (event.type === 'turn/end') held.failed = false
+      const failed = failedTurnOf(event)
+      if (failed !== null) {
+        // Reading the feed again replays the failure, which was already answered:
+        // only a turn past the one that spent it can raise the ring anew.
+        if (held.spentTurn === null || failed === UNKNOWN_TURN || failed > held.spentTurn) held.failedTurn = failed
+        continue
+      }
+      const ended = turnOf(event)
+      if (ended === null) continue
+      // A later turn ending well is the session working again: the failure it
+      // carried is answered and the ring lets it go. Unnumbered turns cannot be
+      // told apart, so there any end that is not a failure answers it.
+      if (held.failedTurn === null) continue
+      if (held.failedTurn === UNKNOWN_TURN || ended === UNKNOWN_TURN || ended > held.failedTurn) {
+        held.failedTurn = null
+        held.spentTurn = ended === UNKNOWN_TURN ? held.spentTurn : ended
+      }
     }
   }
 
@@ -164,25 +226,49 @@ export function createAccountRing(ctx: HostContext, options: RingOptions): Accou
     // Whatever the feed already holds was written before the ring attached and
     // is still the session's state: a failure in it is not history.
     take(held, feed.getSnapshot()?.entries)
-    followed.set(id, feed.subscribe(() => {
+    const stop = feed.subscribe(() => {
       const latest = feed.getSnapshot()
       const change = latest?.change
       if (change?.kind === 'append') take(held, change.entries)
       else if (change?.kind === 'replace') take(held, latest?.entries)
       notify()
-    }))
+      settle(id)
+    })
+    followed.set(id, { stop, feed })
+    settle(id)
   }
 
+  /**
+   * Let a feed go once there is nothing left in it to wait for: the session is
+   * not running, no failure is standing, and it is not the conversation on
+   * screen. Until the failure is answered the feed stays, because its end is
+   * the word that answers it.
+   */
+  function settle(id: string): void {
+    const held = sessions.get(id)
+    if (held === undefined || held.failedTurn !== null || held.held === 'running' || held.id === currentId()) return
+    unfollow(id)
+  }
+
+  /**
+   * Let go of a session's feed. The feed holds the last word on what happened in
+   * it, and the status that said the session stopped can arrive before that word
+   * does, so the window is read once more on the way out.
+   */
   function unfollow(id: string): void {
-    const stop = followed.get(id)
-    if (stop === undefined) return
+    const held = followed.get(id)
+    if (held === undefined) return
     followed.delete(id)
-    stop()
+    held.stop()
+    take(sessionFor(id), held.feed.getSnapshot()?.entries)
   }
 
   /** The state one session holds, as the reader would see it. */
   function stateOf(held: RingSession, me: string | null): RingState | null {
-    if (held.failed) return 'failed'
+    // An error is reported only for the conversation the reader is looking at:
+    // the same alert in another session stays quiet. It is still remembered
+    // there, so opening that session shows it instead of losing it.
+    if (held.failedTurn !== null) return held.id === me ? 'failed' : null
     if (held.held === 'waiting') return 'waiting'
     // The reader's own session is not news: only its running turn can matter,
     // and only the widest setting asks for that either.
@@ -194,6 +280,9 @@ export function createAccountRing(ctx: HostContext, options: RingOptions): Accou
   /** Read every session into one reading: the loudest state, and the session behind it. */
   function read(): RingReading {
     if (setting === ACCOUNT_RING_OFF) return { state: null, targetId: null, title: null }
+    // The rail is the ring's only seat: expanded, the row is the host's own
+    // again — no mark, no tooltip, and its press opens the account card.
+    if (!inRail()) return { state: null, targetId: null, title: null }
     const me = currentId()
     let state: RingState | null = null
     let target: RingSession | null = null
@@ -281,11 +370,13 @@ export function createAccountRing(ctx: HostContext, options: RingOptions): Accou
       // Reading is answering: the session stops asking the ring for attention.
       const held = sessions.get(id)
       if (held !== undefined) {
-        held.failed = false
+        if (held.failedTurn !== null && held.failedTurn !== UNKNOWN_TURN) held.spentTurn = held.failedTurn
+        held.failedTurn = null
         held.done = false
         held.held = null
       }
       notify()
+      settle(id)
       return true
     },
     stop() {

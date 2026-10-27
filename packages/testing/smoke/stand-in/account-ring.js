@@ -61,6 +61,14 @@
       announce(statusListeners)
     }
 
+    var turns = {}
+
+    /** The turn number a session is on, as the host numbers them: one per turn. */
+    function nextTurn(id) {
+      turns[id] = (turns[id] || 0) + 1
+      return turns[id]
+    }
+
     window.__ring = {
       /** One session's status entry; the whole map is replaced, as the host's is. */
       setStatus: function (id, entry) { write(id, entry) },
@@ -79,12 +87,42 @@
       /** A turn that failed, as its feed writes it. */
       fail: function (id) {
         write(id, { running: true })
-        window.__ring.emit(id, { type: 'turn/end', data: { reason: { kind: 'error' } } })
+        window.__ring.emit(id, { type: 'turn/end', data: { turn: nextTurn(id), reason: { kind: 'error' } } })
+      },
+      /** A tool call inside the turn that is running, answered with an error. */
+      toolError: function (id) {
+        window.__ring.emit(id, {
+          type: 'tool/result',
+          data: { turn: turns[id] || nextTurn(id), message: { isError: true }, error: { name: 'ToolError' } },
+        })
+      },
+      /** The turn that is running ends, any way at all. */
+      endTurn: function (id, kind) {
+        write(id, { running: false })
+        window.__ring.emit(id, { type: 'turn/end', data: { turn: turns[id] || nextTurn(id), reason: { kind: kind || 'completed' } } })
+      },
+      /** The next turn of the session starts, and the reader goes back to looking elsewhere. */
+      nextTurn: function (id) {
+        write(id, { running: true })
+        window.__ring.emit(id, { type: 'turn/start', data: { turn: nextTurn(id) } })
       },
       /** The sessions whose session was opened, in order. */
       opened: function () { return opened.slice() },
       /** Which session the reader stands in. */
       current: function () { return current },
+      /**
+       * The reader opening or closing the sidebar. The host writes its collapse
+       * marker on the layout frame while the sidebar is closed, and the ring
+       * reads that marker off the row's ancestors to decide it has a seat; the
+       * page's frame is the slot the sidebar stands in.
+       */
+      setSidebar: function (closed) {
+        var frame = document.querySelector('[data-slot="root"]')
+        if (frame === null) return false
+        if (closed) frame.setAttribute('data-sidebar-collapsed', '')
+        else frame.removeAttribute('data-sidebar-collapsed')
+        return true
+      },
     }
 
     return {

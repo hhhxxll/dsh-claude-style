@@ -447,14 +447,16 @@
         0,
         1
       ],
-      "a turn that failed keeps the ring up and names the session it stands for": [
+      "a failure is reported only for the conversation on screen, and names that conversation": [
         0
       ],
-      "a press on a failure goes to the session that failed instead of opening the menu": [
-        0,
-        1
-      ],
       "the setting off hands the row back bare, and back on it reports again": [
+        0
+      ],
+      "the ring is drawn in the collapsed rail alone: opening the sidebar takes the mark, the words and the press off the row together": [
+        0
+      ],
+      "with the sidebar open the press is the host's again: no session is opened, the account menu comes up": [
         0
       ],
       "with nothing asking, the press is the host's again: the account menu opens over the row": [

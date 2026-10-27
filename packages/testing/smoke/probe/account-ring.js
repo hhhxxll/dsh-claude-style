@@ -13,6 +13,9 @@
   var PRESS = 'data-dsh-' + 'claude-account-ring-press'
   var STATE = 'data-dsh-' + 'claude-account-ring'
   var MARK = 'data-dsh-' + 'claude-account-host-row'
+  // The host's own collapse marker on the layout frame: present while the
+  // sidebar is closed, and the fact the ring reads to decide it has a seat.
+  var COLLAPSED = 'data-sidebar-collapsed'
 
   probe.step(async function () {
     await probe.onlyFor(['account-ring'], async function () {
@@ -130,19 +133,31 @@
       // and leaves the reader where they were.
       r.ring.hoverDone = await hover()
       r.ring.pressDone = await press()
-      // A turn that fails keeps the ring up and names the session it stands for.
+      // The same failure belongs to the conversation on screen: elsewhere it
+      // stays quiet, and opening that conversation is what shows it.
       window.__ring.setCurrent('study-session')
       window.__ring.fail('side-quest')
+      r.ring.failedElsewhere = await settle('failed-elsewhere')
+      window.__ring.setCurrent('side-quest')
       r.ring.failed = await settle('failed')
       r.ring.failedAnimations = animations()
       r.ring.failedGeometry = geometry()
-      r.ring.pressFailed = await press()
-      // The session works again: the next turn's end answers the failure, and the
-      // ring stands down without the reader touching it.
+      // Leave this failure unread for the lifetime checks below: the separate
+      // press case above already proves where a real press takes the reader.
+      r.ring.failedPressTarget = window.__ring.current()
+      // The agent reads the error and carries on: the turn it is in ends well a
+      // moment later. That end is not the session working again, so the ring
+      // must still be up — a failure that vanished because its own turn closed
+      // is the one thing the ring exists to prevent.
       window.__ring.setStatus('side-quest', { running: true })
       await settle('failed-running')
-      window.__ring.emit('side-quest', { type: 'turn/end', data: { reason: { kind: 'completed' } } })
-      window.__ring.setStatus('side-quest', { running: false })
+      window.__ring.endTurn('side-quest', 'completed')
+      r.ring.failedHeld = await settle('failed-held')
+      // The next turn of that session ends well: now it has worked again, and the
+      // ring stands down without the reader touching it.
+      window.__ring.nextTurn('side-quest')
+      await settle('failed-next')
+      window.__ring.endTurn('side-quest', 'completed')
       r.ring.answered = await settle('answered')
       // A turn waiting on the reader asks in its own colour.
       window.__ring.setStatus('side-quest', { running: true, pendingInteraction: { kind: 'approval' } })
@@ -154,6 +169,26 @@
       r.ring.off = await settle('off')
       window.__pushForm({ accountRing: 'alerts' })
       r.ring.back = await settle('back')
+      // The rail is the ring's only seat: the frame carries the host's collapse
+      // marker while the sidebar is closed, and the page starts closed. Opening
+      // the sidebar hands the row back to the host whole — no mark, no words on
+      // it, and a press that goes to the account card again.
+      var frame = document.querySelector('[' + COLLAPSED + ']')
+      var openRail = async function (closed) {
+        if (closed) frame.setAttribute(COLLAPSED, '')
+        else frame.removeAttribute(COLLAPSED)
+        await sleep(80)
+      }
+      r.ring.rail = await settle('rail')
+      await openRail(false)
+      r.ring.expanded = await settle('expanded')
+      r.ring.pressExpanded = await press()
+      for (var shutExpanded = 0; shutExpanded < document.querySelectorAll('[role="menu"]').length + 1; shutExpanded++) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      }
+      await probe.settle()
+      await openRail(true)
+      r.ring.railBack = await settle('rail-back')
       // Reduced motion holds every state still: the ring is a static border.
       window.__pushForm({ motion: 'reduced' })
       r.ring.reduced = { attr: document.body.getAttribute('data-dsh-' + 'claude-motion'), animations: animations() }

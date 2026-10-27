@@ -44,13 +44,15 @@ export default {
     check('a press on an unread finish opens that session, and the account menu stays shut',
       ring.pressDone !== undefined && ring.pressDone.opened.length === 1 && ring.pressDone.menu === 0,
       JSON.stringify(ring.pressDone))
-    check('a turn that failed keeps the ring up and names the session it stands for',
-      state(ring.failed) === 'failed' && ring.failed.pressed === true && typeof ring.failed.title === 'string' &&
-        ring.failed.title.length > 0,
-      JSON.stringify(ring.failed))
-    check('a press on a failure goes to the session that failed instead of opening the menu',
-      ring.pressFailed !== undefined && ring.pressFailed.opened.length === 1 && ring.pressFailed.menu === 0,
-      JSON.stringify(ring.pressFailed))
+    check('a failure is reported only for the conversation on screen, and names that conversation',
+      state(ring.failedElsewhere) === null && state(ring.failed) === 'failed' &&
+        ring.failed.pressed === true && typeof ring.failed.title === 'string' && ring.failed.title.length > 0,
+      JSON.stringify({ elsewhere: ring.failedElsewhere, current: ring.failed }))
+    check('a failure on screen is the conversation the reader is looking at, so its press goes there',
+      ring.failedPressTarget === 'side-quest',
+      JSON.stringify(ring.failedPressTarget))
+    check('the failure outlives the very turn it happened in: the agent reading its own tool error and carrying on does not clear it',
+      state(ring.failedHeld) === 'failed', JSON.stringify(ring.failedHeld))
     check('the failure stands down on its own once that session finishes a turn again',
       state(ring.answered) === null, JSON.stringify(ring.answered))
     check('a turn waiting on the reader asks in its own state, and its press answers it too',
@@ -60,6 +62,16 @@ export default {
     check('the setting off hands the row back bare, and back on it reports again',
       state(ring.off) === null && ring.off.rings === 0 && state(ring.back) === 'waiting',
       JSON.stringify({ off: ring.off, back: ring.back }))
+    check('the ring is drawn in the collapsed rail alone: opening the sidebar takes the mark, the words and the press off the row together',
+      state(ring.rail) === 'waiting' && state(ring.expanded) === null && ring.expanded.rings === 0 &&
+        ring.expanded.pressed === false && ring.expanded.title === null,
+      JSON.stringify({ rail: ring.rail, expanded: ring.expanded }))
+    check('with the sidebar open the press is the host\'s again: no session is opened, the account menu comes up',
+      ring.pressExpanded !== undefined && ring.pressExpanded.opened.length === 0 && ring.pressExpanded.menu > 0,
+      JSON.stringify(ring.pressExpanded))
+    check('closing the sidebar again brings the ring back for the news that was waiting',
+      state(ring.railBack) === 'waiting' && ring.railBack.pressed === true,
+      JSON.stringify(ring.railBack))
     check('reduced motion holds the ring still: the state stays, its animation does not run',
       ring.reduced !== undefined && ring.reduced.animations.every((one) => one.playState !== 'running'),
       JSON.stringify(ring.reduced))

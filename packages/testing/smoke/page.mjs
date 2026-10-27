@@ -146,6 +146,12 @@ function page(name, tier, cases, probe = PROBE) {
   var accountFace = name === 'account-ring'
     ? '<img alt="" src="' + PNG_1PX + '" width="18" height="18">'
     : ''
+  // The ring is drawn in the collapsed rail alone (features/account/account-ring.ts
+  // reads the frame's collapse marker), so the page that reads it starts with the
+  // sidebar closed. The host writes the marker on the frame, which this page does
+  // not draw; the sidebar's own slot stands where the frame does, and every node
+  // the ring is read on sits under it.
+  var sidebarClosed = name === 'account-ring' ? ' data-sidebar-collapsed' : ''
   var footer = hostFooter
     ? '<div class="_footArea_x_1">' + footerActions + footCard + footDialog +
         '<div class="_settingsArea_x_1"><div data-slot="sidebar.settings"><div class="_triggerRow_s_1">' +
@@ -538,7 +544,7 @@ ${skinOwner}
 ${motionStub}
 ${sidebarStyle}
 ${modelMenuStyle}
-<div data-slot="root">
+<div data-slot="root"${sidebarClosed}>
 <div data-slot="sidebar">
   <div class="_root_x_1">
     <div class="_regionArea_x_1">
