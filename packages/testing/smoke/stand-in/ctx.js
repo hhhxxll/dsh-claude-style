@@ -31,7 +31,10 @@
       if (name === 'modelDirectories') return host.modelDirectories
       if (name === 'workspaces') return workspacesService
       if (name === 'uiConversation') return deepy !== undefined ? deepy.conversation : turnNav !== undefined ? turnNav.conversation : waitChat
-      if (name === 'uiSession') return deepy !== undefined ? deepy.uiSession : CASE === 'session-title' ? { current: { value: { key: 'smoke-session' } } } : undefined
+      // The menu-fold case names a session of its own: the provider order the
+      // skin writes is written into THAT session's model directory, and the
+      // directory is what its menu is drawn from (features/model/provider-order.ts).
+      if (name === 'uiSession') return deepy !== undefined ? deepy.uiSession : CASE === 'session-title' || CASE === 'menu-fold' ? { current: { value: { key: 'smoke-session' } } } : undefined
       if (name === 'locale') return localeService
       if (name === 'slots') return slotRegistry
       return undefined

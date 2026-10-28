@@ -26,5 +26,10 @@ export default {
       JSON.stringify({ queryOpened: fold.queryOpened, afterQuery: fold.afterQuery, seeded: fold.seededState.map((entry) => entry.folded) }))
     check('a card the host mounts again opens on the model in force, with no mark left from the last one',
       fold.released === true && fold.reopened === true, JSON.stringify({ released: fold.released, reopened: fold.reopened }))
+    // The catalog lists Z.ai first; the reader's order in the other plugin's
+    // settings page lists DeepSeek first, and the card is drawn from the
+    // directory the skin writes that order into.
+    check('the providers stand in the order the reader keeps, not the order the catalog registered them in',
+      JSON.stringify(fold.order) === JSON.stringify(['DeepSeek', 'Z.ai']), JSON.stringify(fold.order))
   },
 }

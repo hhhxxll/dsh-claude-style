@@ -58,6 +58,7 @@ export { EXTRA_MIN_MS, EXTRA_SPAN_MS, MIN_SHOW_MS, MOMENTS, REACTION_PRIORITY, S
 export type { MascotStage, StageSurroundings } from './features/mascot/mascot-stage'
 export { indexModelCopy, modelIdentity, resolveModelBrand, resolveModelCopy } from './features/model/model-copy'
 export type { ModelCopyIndex } from './features/model/model-copy'
+export { orderedByWritten } from './features/model/ordering'
 export { buildRateBadge, rateDetail, rateName } from './features/peakrate/badge'
 export { matchProfile } from './features/peakrate/match'
 export { currentRate, forgetRates, formatCountdown } from './features/peakrate/schedule'

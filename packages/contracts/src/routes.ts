@@ -81,3 +81,11 @@ export const SESSION_COST_PATH = `${ROUTE_PREFIX}/session-cost`
  * the app through a detached helper, because the relaunch kills this process.
  */
 export const RESTART_PATH = `${ROUTE_PREFIX}/restart`
+
+/**
+ * The provider order another plugin keeps. The browser half cannot read a
+ * file, and DSH has no notion of this order (its own menu puts the official
+ * and account providers first and keeps the rest in catalog order), so the
+ * host half reads the other plugin's state document and hands the ids over.
+ */
+export const PROVIDER_ORDER_PATH = `${ROUTE_PREFIX}/provider-order`

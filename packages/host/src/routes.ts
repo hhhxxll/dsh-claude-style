@@ -12,7 +12,7 @@
  * The paths are the shared contract (`@dsh-claude-style/contracts/routes`, * D73): the browser half addresses the same names.
  */
 import { PACKAGE_NAME } from '@dsh-claude-style/contracts/package'
-import { HDSL_PATH, HDSL_SKIN_PATH, PEAKRATE_PATH, PRICES_PATH, ROUTE_PREFIX, SESSION_COST_PATH, SESSION_DELETE_PATH, SESSION_SEARCH_PATH, USAGE_PATH, USERNAME_PATH } from '@dsh-claude-style/contracts/routes'
+import { HDSL_PATH, HDSL_SKIN_PATH, PEAKRATE_PATH, PRICES_PATH, PROVIDER_ORDER_PATH, ROUTE_PREFIX, SESSION_COST_PATH, SESSION_DELETE_PATH, SESSION_SEARCH_PATH, USAGE_PATH, USERNAME_PATH } from '@dsh-claude-style/contracts/routes'
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { userInfo } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -25,6 +25,7 @@ import { createStaticFiles } from '@dsh-claude-style/engine/node/static-files'
 import { createHdslAccount } from './hdsl.js'
 import type { HdslReading } from './hdsl.js'
 import { packageRoot } from './package-root.js'
+import { harnessResolver, providerOrderAnswer } from './provider-order.js'
 import { createPeakRate } from './peakrate.js'
 import { createPrices } from './prices.js'
 import { restartRoute } from './restart.js'
@@ -484,6 +485,19 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
         prices.ensure()
         const answer = req.method === 'POST' ? prices.refresh().then(() => prices.payload()) : Promise.resolve(prices.payload())
         sendPayload(res, answer)
+      },
+    })
+
+    register('provider order', {
+      kind: 'exact',
+      path: PROVIDER_ORDER_PATH,
+      handler: (req: DshRequest, res: DshResponse) => {
+        // Read-only, and only the order: the document belongs to another plugin
+        // and carries the reader's credentials' references beside it, so no
+        // other field ever leaves this host read (packages/host/src/provider-order.ts).
+        if (methodRefused(req, res, ['GET', 'HEAD'])) return
+        if (fenceRefused(ctx, req, res)) return
+        sendJson(res, 200, providerOrderAnswer(harnessResolver(ctx)))
       },
     })
 

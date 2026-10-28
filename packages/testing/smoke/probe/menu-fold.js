@@ -49,13 +49,28 @@
       var seat = document.querySelector('._trigger_m_1')
       if (seat === null) return
       seat.click()
-      await sleep(300)
+      // The card stands in the order the reader keeps in the other plugin's
+      // settings page, which the skin fetches when the menu opens: the stand-in's
+      // own catalog lists Z.ai first and DeepSeek second, so a card that leads
+      // with DeepSeek is the reorder having arrived, and every reading below is
+      // taken once it has.
+      await probe.until(function () {
+        var open = card()
+        var first = open === null ? null : open.querySelector(HEADING)
+        return first === null ? null : first.textContent
+      }, function (readings) { return readings[readings.length - 1] === 'DeepSeek' }, 'the provider order to arrive')
+      await sleep(120)
 
       var seededState = stateOf()
       r.menuFold = {
         seeded: seededState.length === 2 && seededState[0].folded === 'false' && seededState[1].folded === 'true',
         seededState: seededState,
         headings: seededState.length,
+        // The order the card stands in. The stand-in's own catalog lists Z.ai
+        // first, so a card leading with DeepSeek is the reader's order having
+        // been written into the directory the host draws its menu from
+        // (features/model/provider-order.ts) — the whole point of the reorder.
+        order: seededState.map(function (entry) { return entry.name }),
         hiddenRows: seededState.reduce(function (sum, entry) { return sum + entry.hidden }, 0),
         // The reading that catches a fold which only sets attributes: the host's
         // own display:flex on a row outranks the user agent's [hidden].

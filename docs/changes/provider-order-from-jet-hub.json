@@ -1,0 +1,8 @@
+{
+  "at": "2026-10-28",
+  "group": "improvements",
+  "order": 10,
+  "external": false,
+  "zh": "模型菜单的供应商改成按 Jet Hub 里保存的供应商顺序排列，不再按模型适配器的注册顺序；两个模型菜单（宿主自己的与重绘的那个）都跟着这个顺序，改完顺序重新打开菜单即可看到，不用重启。没有这份顺序时按原来的顺序显示。",
+  "en": "Order the model menu's providers the way the reader arranged them in Jet Hub instead of the order the model adapters registered in. Both model menus — the host's own and the redrawn picker — follow that order, and a reorder shows when the menu is next opened, with no restart. With no such list, the menu keeps the order the host had."
+}

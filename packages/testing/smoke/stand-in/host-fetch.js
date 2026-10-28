@@ -122,6 +122,14 @@
         })
       })
     }
+    if (url === '/dsh-claude-style/provider-order') {
+      // The provider order the reader keeps in the other plugin's settings page.
+      // The menu-fold page's own directory lists Z.ai first and DeepSeek
+      // second — the order the adapters registered in — so a card standing in
+      // this order is the reorder having happened and nothing else.
+      if (CASE !== 'menu-fold') return realFetch.apply(window, arguments)
+      return Promise.resolve(jsonResponse({ ok: true, order: ['deepseek-official', 'zai'] }))
+    }
     if (url === '/dsh-claude-style/hdsl-skin.png') {
       // An <img> or a canvas source loads this outside the fetch stub, so the
       // HTTP stand-in serves the bytes; this branch only keeps a stray request

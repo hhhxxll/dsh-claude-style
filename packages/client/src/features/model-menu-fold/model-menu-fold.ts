@@ -3,20 +3,29 @@ import {
   groupFolded, highlightedGroup, holdsCurrent, menuGroupsOf, pickable, releaseGroups,
   setGroupFolded, wireHeading,
 } from './menu-groups'
+import { loadProviderOrder, orderProvidersHere, stopProviderOrder, subscribeProviderOrder } from '../model/provider-order'
 import { observeMatches, subscribeMutations } from '@dsh-claude-style/engine/bus'
 import { MENU_ROLE_SELECTOR } from '@dsh-claude-style/contracts/dom'
+import type { HostContext } from '@dsh-claude-style/engine/host'
 import type { MenuGroup } from './menu-groups'
 import type manifest from './model-menu-fold.manifest'
 import type { FeatureUi } from '../../core/feature'
 
 /**
- * The provider groups of the host's own model menu, folded (menu-groups.ts).
+ * The provider groups of the host's own model menu, folded (menu-groups.ts),
+ * and the order they stand in (features/model/provider-order.ts).
  *
  * The card is the host's, drawn only while it is open, and its rows are React's:
  * a mark left on a row does not outlive the render that drew it. So the folded
  * set is kept here, keyed by the provider's name, and every pass writes it onto
  * the card again — a pass is one card's worth of attribute writes, and a card
  * that settled is written by none of them.
+ *
+ * The order is not written on the card: it is written into the model directory
+ * the host renders its menu from, so the menu is drawn in the reader's order and
+ * the arrow keys walk it in the order it stands in. Both are the same decision
+ * — which provider stands where — taken on the two things the host leaves the
+ * skin: the card it drew, and the catalog it drew it from.
  *
  * A card opens with the provider carrying the model in force open and the rest
  * folded, which is the state the reader was in when they last chose. A query
@@ -28,7 +37,7 @@ import type { FeatureUi } from '../../core/feature'
  * field. A row hidden from the page must not be a destination there, so the
  * group holding the highlight opens as soon as the highlight reaches it.
  */
-export function install(ctx: unknown, ui: FeatureUi<typeof manifest>) {  /** The card the handlers stand on, while one is held. */
+export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {  /** The card the handlers stand on, while one is held. */
   let card: HTMLElement | null = null
   /** The groups as the last pass read them; the key handler walks this list. */
   let groups: MenuGroup[] = []
@@ -50,6 +59,13 @@ export function install(ctx: unknown, ui: FeatureUi<typeof manifest>) {  /** The
    * else, and the registry answers without walking the document.
    */
   const openMenus = observeMatches<HTMLElement>(MENU_ROLE_SELECTOR, () => { if (ui.schedule) ui.schedule() })
+  /** The order the other plugin keeps, read once per apply and again whenever a menu opens. */
+  const stopOrderWatch = subscribeProviderOrder(() => {
+    orderProvidersHere(ctx)
+    if (ui.schedule) ui.schedule()
+  })
+  loadProviderOrder()
+  orderProvidersHere(ctx)
 
   function announce() {
     return { folded: copy('folded'), open: copy('open') }
@@ -216,6 +232,11 @@ export function install(ctx: unknown, ui: FeatureUi<typeof manifest>) {  /** The
           { childList: true, subtree: true, attributes: true, attributeFilter: ['data-highlighted', 'aria-checked'] },
           () => { if (ui.schedule) ui.schedule() },
         )
+        // A menu opening is the moment a reorder in the other plugin's settings
+        // page should show, so the order is asked for again here. The host half
+        // reads the document per request, so the answer is the one in force.
+        loadProviderOrder(true)
+        orderProvidersHere(ctx)
       }
     }
     if (card === null) return
@@ -240,6 +261,8 @@ export function install(ctx: unknown, ui: FeatureUi<typeof manifest>) {  /** The
     teardown() {
       stopCardWatch?.()
       stopCardWatch = null
+      stopOrderWatch()
+      stopProviderOrder()
       openMenus.release()
       if (card !== null) {
         releaseGroups(groups)

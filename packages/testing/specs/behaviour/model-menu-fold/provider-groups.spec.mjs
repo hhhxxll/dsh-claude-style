@@ -4,6 +4,9 @@
  * on a heading closes that provider and opens it again. The card opens on the
  * provider holding the model in force; a query opens every provider, because a
  * reader typing is looking for a row and a match folded away reads as no match.
+ * The providers also stand in the order the reader keeps in another plugin's
+ * settings page, which the skin writes into the directory the host draws its
+ * menu from (packages/client/src/features/model/provider-order.ts).
  *
  * @capability model-menu-fold
  * @features model-menu-fold
@@ -120,5 +123,23 @@ export default spec({ page: 'menu-fold' }, ({ test }) => {
     t.expectThat.equal(after !== before, true, `Enter pressed the heading the focus stood on (${before} → ${after})`)
     const back = before === 'true' ? 'false' : 'true'
     t.expectThat.equal(after, back, 'the press turned the provider over')
+  })
+
+  test('the providers stand in the order the reader keeps, not the one the catalog registered', async (t) => {
+    // The page's catalog lists Z.ai first and DeepSeek second — the order the
+    // adapters registered in. The provider order the reader keeps in the other
+    // plugin's settings page lists DeepSeek first, and the skin writes that
+    // order into the very directory the host draws its menu from, so the card
+    // standing in it is the reorder having arrived. The menu is opened before
+    // the order is asked for again, which is what makes this the answer in force
+    // rather than a copy read at boot.
+    await openMenu(t)
+    const names = (await providers(t)).map(group => group.name)
+    t.expectThat.equal(names, ['DeepSeek', 'Z.ai'], `the card leads with the provider the reader put first (${names.join(', ')})`)
+    // Both directions: a press folds by NAME, so a fold that still followed the
+    // catalog order would fold the provider under the wrong heading.
+    const folded = (await providers(t))[1]
+    t.expectThat.equal(folded.name, 'Z.ai', 'the provider the reader moved down is the one folded away')
+    t.expectThat.equal(folded.drawn, 0, 'and it draws none of its rows')
   })
 })
