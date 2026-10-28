@@ -222,16 +222,21 @@ body[data-dsh-claude-style] .md-code-block {
   margin: 12px 0;
 }
 
+/* The line box tracks both settings the host owns: the copy's size, which the
+   code rides one pixel under, and the code size, which the host publishes as a
+   delta off its own 11px. Either one moving grows the box by the same amount. */
 body[data-dsh-claude-style] .md-code-block pre,
 body[data-dsh-claude-style] .md-code-block pre code {
-  line-height: calc(23px + var(--dsh-content-font-delta, 0px)) !important;
+  line-height: calc(23px + var(--dsh-content-font-delta, 0px) + var(--dsh-code-font-delta, 0px)) !important;
   font-weight: 500 !important;
 }
 
 /* One pixel below the surrounding copy; the inner <code> inherits rather than
-   compounding the calc(). */
+   compounding the calc(). The code size the host settings carry rides on top of
+   that step, so a reader who raises it alone sees the code grow without the copy
+   around it moving. */
 body[data-dsh-claude-style] pre {
-  font-size: calc(1em - 1px) !important;
+  font-size: calc(1em - 1px + var(--dsh-code-font-delta, 0px)) !important;
   font-weight: 500 !important;
 }
 
@@ -250,7 +255,7 @@ body[data-dsh-claude-style] code:not(pre code) {
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 4px;
   padding: 1px;
-  font-size: calc(1em - 1px) !important;
+  font-size: calc(1em - 1px + var(--dsh-code-font-delta, 0px)) !important;
   line-height: 1.2;
 }
 

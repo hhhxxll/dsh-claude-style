@@ -1,0 +1,8 @@
+{
+  "group": "fixes",
+  "order": 7,
+  "at": "2026-10-28",
+  "external": false,
+  "zh": "宿主通用设置里的正文字体与代码字体现在真的生效，留空时才回到主题自带的字体；代码字号同样会带动代码块与行内代码的字号。",
+  "en": "The text and code families in the host's general settings now reach the page, and the theme's own faces take over again when a field is cleared; the code size now drives code blocks and inline code too."
+}
