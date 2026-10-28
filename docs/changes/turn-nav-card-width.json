@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 8,
+  "at": "2026-10-28",
+  "external": false,
+  "zh": "右侧轮次导航的卡片从 288px 收到 248px，一行标题仍是省略号收尾，卡片不再横到正在读的正文上。",
+  "en": "The turn navigator's card narrows from 288px to 248px, so a title still ends in an ellipsis while the card stops short of the text being read."
+}
