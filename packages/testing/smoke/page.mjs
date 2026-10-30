@@ -84,6 +84,7 @@ const PROBE_PARTS = [
   'dock-cards.js',
   'sidebar-layout.js',
   'model-meter.js',
+  'model-account.js',
   'menu-fold.js',
   'peer.js',
   'teardown.js',
@@ -141,7 +142,9 @@ function page(name, tier, cases, probe = PROBE) {
             // AccountMenu), read off a live desktop instance.
             '<button id="host-account" data-signed-out="false" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">Ada</button>' +
           '</span></div></div>' +
-          '<button aria-label="Retry update">Retry update</button>' +
+          // The host's DesktopUpdateIndicator: a button beside the account row
+          // that carries `aria-disabled` on every phase (false while it waits).
+          '<button aria-label="Retry update" aria-disabled="false">Retry update</button>' +
         '</div></div></div>' +
       '</div>'
     : '<div class="_footArea_x_1">\n' +
@@ -240,6 +243,17 @@ function page(name, tier, cases, probe = PROBE) {
       '<div id="debugTail"><button type="button">Back to the end</button></div></div>' +
       '<div data-step-process><div data-step-process-body><div data-step-process-content style="height:400px">capped</div></div></div>' +
       '<div data-step-process data-group-expanded-mode="detailed"><div data-step-process-body><div data-step-process-content style="height:400px">expanded</div></div></div>'
+    : ''
+  // The host's window on an open process group: the min(400px, 50vh) cap, the
+  // group's own scrollbar and the gutter kept for that scrollbar where the host
+  // caps a group, and no height at all in the tier that lifts the cap. The
+  // column card keeps that window (features/process-column/process-column.css),
+  // so the case reading the card needs the host's rule standing on the page.
+  var processWindow = name === 'composer'
+    ? '<style>' +
+        '[data-step-process-body] { max-height: min(400px, 50vh); overflow-y: auto; scrollbar-gutter: stable; }' +
+        '[data-step-process][data-group-expanded-mode] [data-step-process-body] { max-height: none; overflow: visible; scrollbar-gutter: auto; }' +
+      '</style>'
     : ''
   // The conversation header the session-title spec presses: the host's own
   // title row carrying a breadcrumb of one parent segment that opens its own
@@ -466,7 +480,7 @@ function page(name, tier, cases, probe = PROBE) {
   // The context meter's own ring stands after that seat
   // (features/context-stats/meter-ring.ts), so the cases that read that row
   // carry the slot too.
-  var modelSeat = name === 'model-meter' || name === 'effort' || name === 'context-stats' || name === 'stats-compact' || name === 'stats-inline' || name === 'menu-fold'
+  var modelSeat = name === 'model-meter' || name === 'model-account' || name === 'effort' || name === 'context-stats' || name === 'stats-compact' || name === 'stats-inline' || name === 'menu-fold'
     ? '<div data-slot="conversation.input.model" style="display:contents"><div class="_root_m_1"><button type="button" class="_trigger_m_1">' + MODEL_SEAT_NAME + '</button></div></div>'
     : ''
   // The menu-fold page draws the host's own model menu over its seat, with the
@@ -523,6 +537,7 @@ function page(name, tier, cases, probe = PROBE) {
 ${boot}
 ${skinOwner}
 ${motionStub}
+${processWindow}
 ${sidebarStyle}
 ${modelMenuStyle}
 <div data-slot="root">

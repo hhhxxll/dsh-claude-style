@@ -1,7 +1,9 @@
 import { windowsDesktop } from '@dsh-claude-style/engine/desktop-band'
 import { cacheFirstMatch } from '@dsh-claude-style/engine/host'
+import { subscribeMutations } from '@dsh-claude-style/engine/bus'
+import { requestFrame } from '@dsh-claude-style/engine/frame'
 import { createStamp } from '@dsh-claude-style/engine/dom'
-import { VIEW_TABS_LIST_SELECTOR } from '@dsh-claude-style/contracts/dom'
+import { CONVERSATION_HEADER_SELECTOR, CONVERSATION_HEADER_SLOT_SELECTOR, CONVERSATION_TABS_SELECTOR, VIEW_TABS_LIST_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { contentBox } from '../../shared/content-box'
 import { VIEW_SWITCH_CLASS } from '../../shared/segment-control'
 import { createSlidingPill } from '../../shared/sliding-pill'
@@ -49,9 +51,15 @@ import type manifest from './view-tabs.manifest'
  *
  * The strip itself is stamped `data-dsh-view-tabs`, and the row shape adds
  * `data-dsh-view-tabs-row`; every strip rule in view-tabs.css keys on those
- * attributes. Finding the strip is a query this pass runs once; as a stylesheet
- * selector (`header:has(tabs) tabs`) it would make the browser re-match the
- * whole document on every DOM change.
+ * attributes. The marks and the Windows titlebar marker are written in the
+ * batch that mounts the strip, before the browser paints; the measured shift is
+ * taken and written in that same frame's read and write phases, so the first
+ * frame already draws the skin's placement (#189) without forcing the rest of
+ * the freshly mounted page to lay out again in the observer's callback (#196).
+ * The pass afterwards keeps them all on the element the page shows. Finding the
+ * strip is a query this pass runs once; as a stylesheet selector
+ * (`header:has(tabs) tabs`) it would make the browser re-match the whole
+ * document on every DOM change.
  *
  * The strip's active pill slides between tabs (packages/client/src/shared/sliding-pill.ts).
  */
@@ -67,6 +75,8 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
    */
   const TITLE = '[data-dsh-claude-part~="header-crumb"], [data-dsh-claude-part~="title-cluster"]'
   const ACTIONS = '[data-dsh-claude-part~="header-actions"], [data-dsh-claude-part~="header-utilities"]'
+  /** The custom property the stylesheet turns into the strip's translate (view-tabs.css). */
+  const SHIFT = '--dsh-view-tabs-shift'
   /** The stylesheet's fallback: the strip's own row, 10px up from y=50. */
   const FALLBACK = -10
   /** The header's own top inset; the lifted strip may not enter it. */
@@ -99,6 +109,18 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     if (control !== null) control.classList.add(VIEW_SWITCH_CLASS)
   }
   const pill = createSlidingPill('[aria-selected="true"]')
+  /**
+   * The two seats a strip is found through, each resolved once per batch
+   * (engine/host.ts): a pass re-reads them, and the document is walked again
+   * only when the page's structure changed.
+   */
+  const firstStamped = cacheFirstMatch<HTMLElement>(STRIP)
+  const firstTabs = cacheFirstMatch<HTMLElement>(CONVERSATION_TABS_SELECTOR)
+  // Warm the cache's own batch watch here, before the mutation route below
+  // subscribes: the watch bumps the epoch at the head of a batch, and a seat read
+  // after that bump sees the batch's own nodes. Subscribed later than the route,
+  // it would leave the route reading the previous batch's answer (#189).
+  firstStamped()
 
   /**
    * Read the host's Windows titlebar marker; the write that publishes it
@@ -150,25 +172,35 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   }
 
   /**
-   * The header holding the strip, and the strip with it.
+   * The strip and the header holding it.
    *
-   * The header is the FIRST `[data-dsh-claude-part~="conversation-header"]` carrying a strip in document
-   * order, so a header mounted before the one found last time takes that answer
-   * while leaving the old header connected, and a kept one would go on stamping
-   * and placing a strip the page no longer reads as the conversation's. The pair
-   * is resolved on every pass (D9) — the kept header is dropped the moment an
-   * earlier match appears, which is the answer a fresh query gives — and the
-   * boxes inside it are read once each.
+   * A strip the skin has stamped is taken as it is. One it has not is read off
+   * the host's own tablist mark: in the shape where the tablist is the strip,
+   * that mark sits on the strip itself; in the row shape it sits on the plate,
+   * whose parent is the row the host keeps for its own tab count. Answering
+   * this before the pass has stamped anything is what the mutation route below
+   * needs to mark a strip in the batch that mounted it (#189).
    *
-   * `list` is the tablist the row shape holds, null in the shape where the strip
-   * is the tablist itself.
+   * `header` is the conversation header above the strip — its part mark once the
+   * walk has run, the slot it is mounted in before that; `list` is the tablist
+   * the row shape holds, null in the shape where the strip is that tablist.
    */
-  const firstHeader = cacheFirstMatch<HTMLElement>(HEADER)
   function findStrip() {
-    const header = firstHeader()
-    if (header === null) return null
-    const strip = header.querySelector<HTMLElement>(STRIP)
-    return strip === null ? null : { header, strip, list: strip.querySelector<HTMLElement>(VIEW_TABS_LIST_SELECTOR) }
+    const header = (el: Element) => el.closest<HTMLElement>(CONVERSATION_HEADER_SELECTOR) ?? el.closest<HTMLElement>(CONVERSATION_HEADER_SLOT_SELECTOR)
+    const stamped = firstStamped()
+    if (stamped !== null) {
+      const marked = header(stamped)
+      return marked === null ? null : { header: marked, strip: stamped, list: stamped.querySelector<HTMLElement>(VIEW_TABS_LIST_SELECTOR) }
+    }
+    const tabs = firstTabs()
+    if (tabs === null) return null
+    const parent = tabs.parentElement
+    // The row shape's plate has the row beside the "more views" button; the
+    // strip of the flat shape is the tablist itself.
+    const row = parent !== null && parent.children.length > 1 ? parent : null
+    const strip = row ?? tabs
+    const marked = header(strip)
+    return marked === null ? null : { header: marked, strip, list: row === null ? null : tabs }
   }
 
   /**
@@ -190,6 +222,12 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   /** The reading this pass places from, and the strip it belongs to. */
   let reading: StripReading | null = null
   let measuredStrip: HTMLElement | null = null
+  /** The strip a batch mounted, waiting for the frame's read phase to be measured. */
+  let pendingShift: { header: HTMLElement, strip: HTMLElement, list: HTMLElement | null } | null = null
+  /** The reading the last frame took for `pendingShift`, written in its write phase. */
+  let shiftReading: StripReading | null = null
+  /** Cancels the frame a batch's placement waits on. */
+  let cancelShift: (() => void) | null = null
 
   /** Read the four boxes for one strip. */
   function takeReading(header: HTMLElement, strip: HTMLElement, list: HTMLElement | null): StripReading {
@@ -203,6 +241,38 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
       titleBox: titleBoxOf(header),
       actionsBox: rect(header.querySelector(ACTIONS)),
     }
+  }
+
+  /**
+   * Place a strip a batch has mounted, in the frame that batch paints in.
+   *
+   * The marks go on in the observer's callback, so the first frame draws the
+   * skin's own layout (#189). The boxes the shift is decided from are taken in
+   * that frame's read phase instead: a read here would force the whole freshly
+   * mounted, still-dirty conversation to lay out again inside the observer's
+   * callback, and every batch of the switch would pay it once more; the frame
+   * pipeline takes one read after the frame's writes, and a later batch before
+   * the frame joins the same read (#196).
+   */
+  function placeForPaint(header: HTMLElement, strip: HTMLElement, list: HTMLElement | null) {
+    pendingShift = { header, strip, list }
+    if (cancelShift !== null) return
+    cancelShift = requestFrame({
+      read() {
+        const target = pendingShift
+        shiftReading = target === null ? null : takeReading(target.header, target.strip, target.list)
+      },
+      write() {
+        cancelShift = null
+        const target = pendingShift
+        const boxes = shiftReading
+        pendingShift = null
+        shiftReading = null
+        if (target === null || boxes === null) return
+        if (boxes.strip !== target.strip || !target.strip.isConnected) return
+        writeShift(target.strip, shiftIn(boxes))
+      },
+    })
   }
 
   /** The control the pill travels in: the tablist of the row shape, the strip itself in the older one. */
@@ -240,13 +310,22 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     // fixed there, so neither the measured shift nor the fallback applies.
     if (titlebar) return
     const boxes = reading !== null && measuredStrip === strip ? reading : takeReading(header, strip, list)
+    writeShift(strip, shiftIn(boxes))
+  }
+
+  /**
+   * The shift the boxes ask for: the measured one when the room above is real,
+   * the stylesheet's fallback otherwise, and null for a strip with no box to
+   * decide from.
+   */
+  function shiftIn(boxes: StripReading) {
     const stripBox = boxes.stripBox
-    if (stripBox === null) return
+    if (stripBox === null) return null
     const headerBox = boxes.headerBox
-    if (headerBox === null) return
+    if (headerBox === null) return null
     // The strip's own layout position, with the shift we may already have
     // applied taken back out: rect.top moves with the transform.
-    let applied = parseFloat(strip.style.getPropertyValue('--dsh-view-tabs-shift'))
+    let applied = parseFloat(boxes.strip.style.getPropertyValue(SHIFT))
     if (!isFinite(applied)) applied = FALLBACK
     const naturalTop = stripBox.top - applied
     const titleBox = boxes.titleBox
@@ -262,10 +341,16 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
       const clash = [titleBox, actionsBox].some((box) => box !== null && stripBox.right > box.left - CLEARANCE && stripBox.left < box.right + CLEARANCE)
       if (!clash) shift = Math.round(want)
     }
+    return shift
+  }
+
+  /** Write the shift the strip takes; the strip already wearing it takes no write. */
+  function writeShift(strip: HTMLElement, shift: number | null) {
+    if (shift === null) return
     if (shift === last && strip === lastEl) return
     last = shift
     lastEl = strip
-    strip.style.setProperty('--dsh-view-tabs-shift', `${shift}px`)
+    strip.style.setProperty(SHIFT, `${shift}px`)
   }
 
   // The strip lives in the conversation header, outside the column a streaming
@@ -273,13 +358,57 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   // the pass's read phase and written in its write phase.
   ui.viewTabs = { measure, sync, skipOnContentOnly: true }
 
+  /**
+   * Whether a strip already draws the way the frame's paint reads it: its own
+   * mark and the row mark on it, the titlebar mode on its header, and the shift
+   * this window needs — Windows titlebar mode places the strip itself, so it
+   * writes none.
+   */
+  function placedForPaint(strip: HTMLElement, header: HTMLElement) {
+    if (stripStamp.current() !== strip) return false
+    if (header.getAttribute(TITLEBAR_ATTR) !== (titlebar ? '' : null)) return false
+    return titlebar || strip.style.getPropertyValue(SHIFT) !== ''
+  }
+
+  /**
+   * Put the marks a batch has just mounted before the browser paints (#189).
+   *
+   * The pass lands on the next frame, and a batch the size of a session switch
+   * is dispatched after that frame's paint (engine/bus.ts): a strip left for
+   * either draws in the host's own layout and jumps when the pass reaches it.
+   * This subscription asks for `beforePaint`, so it runs inside every batch's
+   * callback whatever the batch weighs, and writes what that frame reads: both
+   * marks, the control's class and the header's titlebar mark. A strip already
+   * placed costs one kept lookup and a style read; the pass keeps everything in
+   * step afterwards. The shift the boxes ask for is measured and written in the
+   * same frame's read and write phases (placeForPaint), not here.
+   */
+  const stopMutations = subscribeMutations(document.body, { childList: true, subtree: true, beforePaint: true }, () => {
+    syncTitlebar()
+    const found = findStrip()
+    if (found === null) return
+    const { header, strip, list } = found
+    if (placedForPaint(strip, header)) return
+    markTitlebar(header)
+    stripStamp.mark(strip)
+    rowStamp.mark(list === null ? null : strip)
+    classStamp(controlOf(found))
+    if (titlebar) return
+    placeForPaint(header, strip, list)
+  })
+
   return () => {
+    stopMutations()
+    if (cancelShift !== null) cancelShift()
+    cancelShift = null
+    pendingShift = null
+    shiftReading = null
     titlebar = false
     markTitlebar(null)
     // The strip the passes wrote to: the placement belongs to the element the
     // last pass held, and the page may have moved on since.
     const strip = stripStamp.current()
-    if (strip !== null) strip.style.removeProperty('--dsh-view-tabs-shift')
+    if (strip !== null) strip.style.removeProperty(SHIFT)
     pill.release()
     stripStamp.release()
     rowStamp.release()

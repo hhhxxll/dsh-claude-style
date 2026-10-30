@@ -1,5 +1,6 @@
 import { SLOT_NODE_ATTR } from '../../constants'
 import { MODEL_OFFICIAL_GROUP } from './model-labels'
+import { modelGroupName } from './provider-name'
 import { activeLocale } from '../../core/i18n'
 import { ensureSeatBox, ensureSeatPart } from './seat-box'
 import type { SeatPart } from './seat-box'
@@ -266,7 +267,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
           const section = sections[s]
           // The official source needs no naming, and the first section needs
           // no rule: a bare line above the list would be one line too many.
-          const sectionLabel = section.id === MODEL_OFFICIAL_GROUP ? '' : (section.name || section.id)
+          const sectionLabel = section.id === MODEL_OFFICIAL_GROUP ? '' : modelGroupName(section.id, section.name)
           if (sectionLabel !== '' || s > 0) modelBody.appendChild(modelRows.buildProviderRule(sectionLabel))
           const sectionModels = section.models.slice().sort(byModelId)
           for (let m = 0; m < sectionModels.length; m++) {
@@ -288,7 +289,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
       if (current !== null && !currentListed) {
         // The divider above already draws a line, so a provider that needs no
         // naming (the official source) adds nothing here.
-        const currentRuleName = current.group.id === MODEL_OFFICIAL_GROUP ? '' : (current.group.name || current.group.id)
+        const currentRuleName = current.group.id === MODEL_OFFICIAL_GROUP ? '' : modelGroupName(current.group.id, current.group.name)
         if (currentRuleName !== '') modelBody.appendChild(modelRows.buildProviderRule(currentRuleName))
         // Through the same row builder as every other row, so this one carries
         // the same brand hook, description and peak rate meter.
@@ -390,9 +391,12 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     removeStrayNodes(document, 'body > .dsh-claude-model-popover', [cards.popover(), cards.subPopover()])
     // The host's own seat root, not the nodes the skin appended beside it: a
     // swap can put React's node after ours, and the effort level and the
-    // context meter's ring stand in the same slot.
+    // context meter's ring stand in the same slot. It is hidden only while the
+    // skin draws the effort slider: with that switch off the host's own seat —
+    // and any third-party effort control mounted in this slot — stays visible
+    // and reachable (issue #183).
     const hostRoot = slot.querySelector(`:scope > :not([${SLOT_NODE_ATTR}])`)
-    if (hostRoot !== null) hostRoot.toggleAttribute('data-dsh-claude-model-host', true)
+    if (hostRoot !== null) hostRoot.toggleAttribute('data-dsh-claude-model-host', readPrefs().effortSlider === true)
     seatBox = ensureSeatBox(slot, seatBox)
     const modelPart = ensureSeatPart(seatBox, 'model')
     if (modelBtn === null || modelBtn.parentElement !== modelPart) {

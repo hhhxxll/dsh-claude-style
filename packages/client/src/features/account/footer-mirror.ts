@@ -82,13 +82,24 @@ export function createFooterMirror(options: {
         continue
       }
       entry.removeAttribute(FOOTER_SEAT_ATTR)
+      // A panel that stopped being one (a plugin unmounted its dialog) must
+      // not keep the mark of a pass that saw it fixed: the mark alone keeps
+      // the node out of the popover and out of the takeover's hiding.
+      entry.removeAttribute('data-dsh-claude-footer-overlay')
       entry.setAttribute('data-dsh-claude-footer-entry', '')
       const all = entry.querySelectorAll('*')
       for (let j = 0; j < all.length; j++) {
         const el = all[j]
-        if (el.hasAttribute('data-dsh-claude-footer-overlay')) continue
         const overlay = isOverlay(el) || (fixed === null ? isFixedPanel(el) : fixed.has(el))
-        if (overlay) el.setAttribute('data-dsh-claude-footer-overlay', '')
+        // The mark is kept in line with what the node is now, not with what a
+        // previous pass saw it be: a stale mark hides nothing (the popover skips
+        // the node, the takeover leaves its branch painted) and a missing one
+        // flattens a fixed panel to 0×0. Both directions are corrected here.
+        if (overlay) {
+          if (!el.hasAttribute('data-dsh-claude-footer-overlay')) el.setAttribute('data-dsh-claude-footer-overlay', '')
+        } else if (el.hasAttribute('data-dsh-claude-footer-overlay')) {
+          el.removeAttribute('data-dsh-claude-footer-overlay')
+        }
       }
       markFooterHiddenBranches(entry)
     }
@@ -147,7 +158,14 @@ export function createFooterMirror(options: {
       const nodes = entryNodes(entry)
       for (let i = 0; i < nodes.length; i++) {
         const el = nodes[i]
-        if (!el.hasAttribute('data-dsh-claude-footer-overlay') && !isOverlay(el) && isFixedPanel(el)) fixed.add(el)
+        // The overlay mark a previous pass wrote is NOT a reason to skip the
+        // node here: sync reads this set as the pass's only answer to "is this
+        // a fixed panel", so a skipped panel reads as an ordinary entry, gets
+        // the entry mark on top of its overlay mark, and the takeover's
+        // `display: contents` then flattens the panel to a 0×0 box for good
+        // (ds-harness-remote's Remote backdrop is a fixed panel inside an
+        // entry — issue: the Remote workbench opened onto nothing).
+        if (!isOverlay(el) && isFixedPanel(el)) fixed.add(el)
       }
     }
     fixedRead = { footArea, fixed }

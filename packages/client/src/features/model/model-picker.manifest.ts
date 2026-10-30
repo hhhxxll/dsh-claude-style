@@ -13,6 +13,7 @@ export default {
     rank: 30,
     pref: 'modelPicker',
     title: 'pickerTitle',
+    desc: 'pickerDesc',
     // The menu is drawn into the restyled composer.
     requires: ANY_COMPOSER_REQUIRES,
   }, {
@@ -24,5 +25,5 @@ export default {
     title: 'modelDescriptionsTitle',
     desc: 'modelDescriptionsDesc',
   }],
-  cases: ['brand', 'composer', 'settings', 'sync-fault', 'model-meter']
+  cases: ['brand', 'composer', 'settings', 'sync-fault', 'model-meter', 'model-account']
 } satisfies FeatureManifest
