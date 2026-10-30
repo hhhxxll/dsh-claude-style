@@ -40,7 +40,6 @@ export interface Handles {
   search: FeatureHandle
   sidebarPeek: FeatureHandle
   sidebarEntries: FeatureHandle
-  deepseekBackground: FeatureHandle
   turnNav: FeatureHandle
   restart: FeatureHandle
   chatFollow: FeatureHandle
