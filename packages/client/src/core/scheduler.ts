@@ -39,6 +39,8 @@ export interface Handles {
   workspace: FeatureHandle
   search: FeatureHandle
   sidebarPeek: FeatureHandle
+  sidebarStatus: FeatureHandle
+  sessionActions: FeatureHandle
   sidebarEntries: FeatureHandle
   turnNav: FeatureHandle
   restart: FeatureHandle
@@ -60,6 +62,9 @@ export interface Handles {
   settingsNav: FeatureHandle
   sodium: FeatureHandle
   surface: FeatureHandle
+  activeFirst: FeatureHandle
+  activeShelf: FeatureHandle
+  dateGroups: FeatureHandle
 }
 
 export type HandleName = keyof Handles

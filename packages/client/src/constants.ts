@@ -191,6 +191,9 @@ export const EFFORT_ACCENT_ATTR = 'data-dsh-claude-effort-accent'
  * reads it back (shared/page-zoom.ts).
  */
 export const PAGE_ZOOM_ATTR = 'data-dsh-claude-page-zoom'
+
+/** 缩放倍率走的自定义属性：任何数字都成立，chrome.css 的 `zoom` 读它。 */
+export const PAGE_ZOOM_VAR = '--dsh-claude-page-zoom-factor'
 /**
  * Present while the page's own width — the window's over the page zoom — is at
  * or under the width each one names (shared/page-scale.ts). A stylesheet reads
@@ -200,6 +203,18 @@ export const PAGE_ZOOM_ATTR = 'data-dsh-claude-page-zoom'
 export const PAGE_UNDER_1000_ATTR = 'data-dsh-claude-page-under-1000'
 export const PAGE_UNDER_760_ATTR = 'data-dsh-claude-page-under-760'
 export const PAGE_UNDER_480_ATTR = 'data-dsh-claude-page-under-480'
+
+/**
+ * The background fill's opacity as a percentage, present only below 100
+ * (shared/background-opacity.ts): the canvas fills read the property
+ * `projectBackgroundOpacity` writes from it through color-mix, and at the
+ * default the attribute and the property are both absent, so the page keeps
+ * the fills it has always painted.
+ */
+export const BACKGROUND_OPACITY_ATTR = 'data-dsh-claude-background-opacity'
+
+/** 背景不透明度走的自定义属性：0 到 1 的系数，画布填充的 color-mix 读它。 */
+export const BACKGROUND_OPACITY_VAR = '--dsh-claude-background-opacity'
 
 
 /**
@@ -465,18 +480,6 @@ export const HOME_HERO_ATTR = 'data-dsh-claude-home-hero'
  */
 export const HOME_HEAT_RAMP = [20, 40, 65, 100] as const
 /**
- * How the right sidebar's docked panels are drawn: `card` floats each one 8px
- * inside the column with a hairline, a 16px radius and the host's elevation
- * (packages/client/src/theme/chrome.css), while `flush` fills the column and
- * hugs its edges. The choice rides <body> as DOCK_LOOK_ATTR, and every rule
- * that draws a card is gated on the `card` value, so the flush state is the
- * host's own panel look.
- */
-export const DOCK_LOOK_CARD = 'card'
-export const DOCK_LOOK_FLUSH = 'flush'
-export const DOCK_LOOK_ATTR = 'data-dsh-claude-dock-look'
-
-/**
  * The host half's private routes, under this half's own names. The paths are
  * the shared contract (packages/contracts/src/routes.ts, D73), declared once
  * for both halves.
@@ -494,3 +497,6 @@ export {
   USAGE_PATH as USAGE_ROUTE,
   USERNAME_PATH as USERNAME_ROUTE,
 } from '@dsh-claude-style/contracts/routes'
+
+/** Placement state for the sidebar's native status cell; the host remains its state owner. */
+export const SIDEBAR_STATUS_ATTR = 'data-dsh-claude-row-status'

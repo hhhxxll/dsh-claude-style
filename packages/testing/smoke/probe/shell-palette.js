@@ -71,7 +71,9 @@
         // shell stands down, one mask lies over the wallpaper, and the base
         // canvas and the skin's own faces keep their fill.
         claudeWallpaper: await readHost(null, true),
+        halfWallpaper: await readHost({ backgroundOpacity: '50' }, true),
       }
+      await readHost({ backgroundOpacity: '100' }, false)
       document.body.removeAttribute('data-we-wallpaper')
       await sleep(120)
       for (var hostKey in hostNodes) hostNodes[hostKey].remove()
@@ -520,6 +522,42 @@
         window.__pushForm({ pageZoom: 'system' })
         await sleep(120)
         r.settings.pageZoom = { zoomed: zoomed, shrunk: shrunk, following: readZoom() }
+        // The row's own control: one field that takes any percentage, the reset
+        // label beside it and the seekbar the field opens, both covering the same
+        // range. Read off the element tree — not the report `renderTab` walks into
+        // — with a percentage the default does not carry, so the reset label is the
+        // state under test; the same walk at the default reports no label at all.
+        var readZoomRow = function () {
+          var react = window.__react
+          react.rendering = true
+          react.states = null
+          var tree = Section({})
+          react.rendering = false
+          var out = {}
+          var zoomRow = null
+          walk(tree, function (node) {
+            var props = node.props || {}
+            if (props.key === 'pageZoom') zoomRow = props
+          })
+          if (zoomRow !== null) {
+            walk(zoomRow.children, function (node) {
+              var props = node.props || {}
+              if (props.inputMode === 'numeric') out.box = { type: props.type, value: props.value, placeholder: props.placeholder, label: props['aria-label'] }
+              if (props.type === 'range') out.track = { type: props.type, min: props.min, max: props.max, step: props.step, value: props.value, label: props['aria-label'] }
+              if (props.type === 'button') out.reset = { text: [].concat(props.children).join('') }
+              if (props['data-open'] !== undefined) out.card = { open: props['data-open'] }
+            })
+          }
+          return out
+        }
+        window.__pushForm({ pageZoom: '112' })
+        await sleep(120)
+        r.settings.pageZoomControl = readZoomRow()
+        window.__pushForm({ pageZoom: '100' })
+        await sleep(120)
+        r.settings.pageZoomAtDefault = readZoomRow()
+        window.__pushForm({ pageZoom: 'system' })
+        await sleep(120)
         // On the Windows window the title-bar row takes input; everywhere else
         // it stays greyed with its note.
         document.documentElement.setAttribute('data-windows-titlebar', '')

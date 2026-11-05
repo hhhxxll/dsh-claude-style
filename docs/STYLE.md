@@ -75,7 +75,7 @@ card leaves unset.
 <!-- generated:tokens (packages/client/src/theme/tokens.json) -->
 | Card | Accent | Canvas light | Canvas dark | Sidebar light | Sidebar dark | Bubble light | Bubble dark | Link light | Link dark | Edges | Logo ink | Code light | Code dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| claude (default) | `#d97757` | `#ffffff` | `#191919` | `#fafafa` | `#1f1f1f` | `#f4f2f3` | `rgba(255, 255, 255, 0.06)` | `#184f95` | `#8ab4f8` | highlight | ink | `#943333` | `#e8a08a` |
+| claude (default) | `#d97757` | `#ffffff` | `#191919` | `#fafafa` | `#1f1f1f` | `#f4f2f3` | `rgba(255, 255, 255, 0.06)` | `#184f95` | `#8ab4f8` | highlight | ink | `#161616` | `#fdfdfd` |
 | deepseek | `#4d6bfe` | `#fbfcff` | `#13161d` | `#f7f9ff` | `#13161d` | `#ecf0ff` | `#262b36` | `#3b56d9` | `#8fa4ff` | surface | accent | `#0f1115` | `#eef1f8` |
 
 | Tone | Seed | Light | Dark |
@@ -147,7 +147,7 @@ card leaves unset.
 | `--dsh-claude-field-ring` | literal | `#2a78d6` | `#2a78d6` | `#2a78d6` | `#2a78d6` | `var(--dsw-alias-brand-primary)` | the ring around a field the reader is renaming in: the session title's own editor, drawn from the selection blue |
 | `--dsw-focus-ring-color` | literal | `rgba(20, 20, 19, 0.45)` | `rgba(250, 249, 245, 0.60)` | `rgba(20, 20, 19, 0.45)` | `rgba(250, 249, 245, 0.60)` | host's own | the keyboard focus ring: the host's own `:focus-visible` rules paint it, and the skin's fallback ring reads it |
 | `--dsh-claude-inline-code-bg` | `code-wash` | `rgba(6, 6, 6, 0.05)` | `rgba(255, 255, 255, 0.05)` | `rgba(4, 4, 6, 0.05)` | `rgba(251, 255, 255, 0.05)` | `var(--dsw-alias-markdown-inline-code)` | inline code fill |
-| `--dsh-claude-inline-code-fg` | card `code` | `#943333` | `#e8a08a` | `#0f1115` | `#eef1f8` | `var(--dsw-alias-label-primary)` | inline code ink |
+| `--dsh-claude-inline-code-fg` | card `code` | `#161616` | `#fdfdfd` | `#0f1115` | `#eef1f8` | `var(--dsw-alias-label-primary)` | inline code ink |
 | `--dsh-claude-link` | `link` | `#184f95` | `#8ab4f8` | `#3b56d9` | `#8fa4ff` | `var(--dsw-alias-link)` | markdown links |
 | `--dsh-claude-link-underline` | `link-underline` | `rgba(24, 79, 149, 0.6)` | `rgba(138, 180, 248, 0.6)` | `rgba(59, 86, 217, 0.6)` | `rgba(143, 164, 255, 0.6)` | `color-mix(in srgb, var(--dsw-alias-link) 60%, transparent)` | markdown link underline |
 | `--dsw-alias-markdown-code-block` | `code-block` | `#ffffff` | `#212121` | `#ffffff` | `#1b1e26` | host's own |  |
@@ -169,7 +169,7 @@ card leaves unset.
 | `--dsw-specific-selector` | `selector` | `#fefefe` | `#323232` | `#fafbfe` | `#2b2f37` | host's own |  |
 | `--dsw-specific-sidebar-fill` | card `sidebar` | `#fafafa` | `#1f1f1f` | `#f7f9ff` | `#13161d` | host's own |  |
 | `--dsw-alias-brand-primary-new-colorprimary-new-color` | `accent` | `#d97757` | `#d97757` | `#4d6bfe` | `#4d6bfe` | host's own |  |
-| `--dsh-claude-canvas` | `canvas` | `#ffffff` | `#191919` | `#fbfcff` | `#13161d` | `var(--dsw-alias-bg-base)` | the page canvas, the search box |
+| `--dsh-claude-canvas` | `canvas` | `#ffffff` | `#191919` | `#fbfcff` | `#13161d` | `var(--dsw-alias-bg-base)` | the page canvas |
 | `--dsh-claude-sidebar-canvas` | card `sidebar` | `#fafafa` | `#1f1f1f` | `#f7f9ff` | `#13161d` | `var(--dsw-specific-sidebar-fill)` | the sidebar |
 | `--dsh-claude-card` | `card` | `#ffffff` | `#232323` | `#fbfcff` | `#1d2028` | `var(--dsw-alias-bg-overlay)` | cards on the canvas in light and raised in dark: the account popover, the search palette |
 | `--dsh-claude-inverse-fill` | `ink` | `#161616` | `#fdfdfd` | `#131416` | `#f4f9ff` | `var(--dsw-alias-interactive-bg-hover)` | the model picker's group label fill: an inverted chip under Claude, a hover-plate chip under the host |
@@ -256,28 +256,17 @@ glyph's colour.
 
 ## Right sidebar · 右侧栏
 
-A panel docked in the right column is a card: inset from the column on every
-side, its radius from the shape scale, the skin's hairline and the host's own
-panel elevation. The frame's canvas shows through the gap, and the host's left
-border on the first dock column gives way to the hairline.
-
-The card hangs on what paints the column: a docked tab's pane or the column's own
-empty host, which the pane inside it leaves transparent. A panel pulled out of
-the sidebar becomes the host's own floating window and keeps that window's frame;
-a split column gives each pane its own card, with the drag divider left on the
-seam between them.
-
-**Right sidebar card layout** (the Sidebar tab) chooses it: on is the card above;
-off drops every rule that draws one, so the pane stands in the host's own fill,
-flush with the column on all four sides, and a split's two panes meet at the
-dock's own resting line. Every card rule is gated on
-`<body data-dsh-claude-dock-look="card">`, so off is the host's own panel look
-with nothing added.
+A panel docked in the right column keeps the host's own fill: it stands flush
+with the column on every side, the host's own border between the column and the
+page, and no skin hairline, radius or elevation. A panel pulled out of the
+sidebar becomes the host's own floating window and keeps that window's frame; a
+split column gives each pane the same flush fill, with the dock's own resting
+line on the seam between them.
 
 **The start page.** The host centers its stack of entries in a box that never
 grows, so a list taller than the pane was clipped at both ends, its first rows
-out of reach. On the card the stack scrolls: the first entry's top margin and the
-last entry's bottom margin take the free space while the stack fits, and fall to
+out of reach. The stack scrolls: the first entry's top margin and the last
+entry's bottom margin take the free space while the stack fits, and fall to
 zero once it does not, so the list starts at the top and scrolls to its end.
 
 ## Typography
@@ -934,8 +923,16 @@ state holds under reduced motion are in
 `packages/client/src/features/mascot/sheets.ts`, the table the build cuts the
 sheets from; the art is drawn by `scripts/draw-crab.py` after Claude Code's
 character. The shell keeps the clay accent in both themes and the props (the
-laptop, the thought bubble, letters, notes, the hard hat) are an ink mask filled
+laptop, the bubble wand and its bubbles, letters, notes, the hard hat) are an ink mask filled
 with the tertiary label ink, so the mascot reads as part of the card it stands on.
+
+The crab faces the reader at rest and turns a little to one side when a state
+has somewhere to look — the wand it blows bubbles from, the band it conducts,
+the beat in its headphones, a tickle it squirms under, its sleep — the turn of
+Claude Code's own crab putting its laptop away: the far side of the shell is a
+face two columns wide in the shell's darker clay, the eyes move toward the near
+side, and the far leg and the far claw's inner column fall into that shade.
+Typing and building keep Claude Code's laptop routine, turned further.
 
 Only the resting crab takes the pointer. With the animation choice resolved to
 "reduced" each state holds its still frame; a click or a pull still plays its

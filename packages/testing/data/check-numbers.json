@@ -394,6 +394,18 @@
       "展开时侧栏里有一件皮肤自己的两档控件": [
         0
       ],
+      "面板行随宿主收成 36 像素的图标按钮，圆角是 12 像素": [
+        0,
+        12,
+        36
+      ],
+      "面板行里的图标是 18 像素，与下方的添加文件夹和搜索图标同大": [
+        0,
+        18
+      ],
+      "面板行之间隔开 12 像素，宿主自己的步长没有被皮肤的零间距盖住": [
+        12
+      ],
       "控制台没有异常": [
         0
       ]
@@ -410,6 +422,9 @@
       ],
       "a filled host anchor keeps its own ink instead of the link colour": [
         3
+      ],
+      "an idle session has no visible indicator or decorative circle": [
+        0
       ],
       "a seat carrying the running status dot draws no circle": [
         0
@@ -811,6 +826,10 @@
         0,
         3
       ],
+      "the control registry mounts an independent model picker, rejects an unknown id and preserves the composer on teardown": [
+        1,
+        2
+      ],
       "with no API key, the signed-in account leads the first level beside the chosen provider": [
         0,
         1
@@ -858,6 +877,16 @@
       ],
       "the reader's own card presses itself, keeps the brand's tokens under it, and carries the same reset": [
         0
+      ],
+      "the colour cards and the background opacity stand only under the skin's own palette: following the host leaves neither on the tab": [
+        1
+      ],
+      "the zoom row takes any percentage in one field, resets from the label beside it and opens a seekbar over the same range, closed until the field is asked for": [
+        0,
+        1,
+        60,
+        112,
+        200
       ],
       "the heading carries the plugin's repository link, opening in a new tab with an accessible name": [
         0
@@ -948,18 +977,15 @@
       "teardown takes the control marks off the host controls": [
         0
       ],
-      "the Standalone box is exactly as wide as the rows under it": [
-        0
-      ],
-      "the Icon style draws no box of the skin's, puts the host's own search slot back in the header, and takes its click over": [
+      "the Icon style hands the panel entry back, leaves the host's search slot in the header, and takes its click over": [
         0,
         10
       ],
-      "the New session row wears the search box's own key caps, and the `+` between them is gone": [
+      "the New session row wears the search button's own key caps, and the `+` between them is gone": [
         1,
         2
       ],
-      "teardown takes the search box, its row mark and its root away": [
+      "teardown takes the search entry and its root away": [
         0
       ],
       "synthetic path injects nothing into a host menu": [

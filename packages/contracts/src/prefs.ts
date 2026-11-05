@@ -109,11 +109,10 @@ export const MASCOT_SCOPE_HOME = 'home'
 export const MASCOT_SCOPE_ALL = 'all'
 export const MASCOT_SCOPES = [MASCOT_SCOPE_HOME, MASCOT_SCOPE_ALL] as const
 
-/** Where the skin's search box stands, and how much of the host's own sidebar search it leaves in place. */
+/** Whether the skin draws its own sidebar search button or leaves the host's own button in place. */
 export const SEARCH_STYLE_ICON = 'icon'
-export const SEARCH_STYLE_OVERLAY = 'overlay'
 export const SEARCH_STYLE_STANDALONE = 'standalone'
-export const SEARCH_STYLES = [SEARCH_STYLE_ICON, SEARCH_STYLE_OVERLAY, SEARCH_STYLE_STANDALONE] as const
+export const SEARCH_STYLES = [SEARCH_STYLE_ICON, SEARCH_STYLE_STANDALONE] as const
 
 /** How much air the sidebar keeps around its own rows. */
 export const SIDEBAR_LAYOUT_RELAXED = 'relaxed'
@@ -196,17 +195,26 @@ export const AUTO_POPOVER_ALL = 'all'
 export const AUTO_POPOVER_SCOPES = [AUTO_POPOVER_OFF, AUTO_POPOVER_ACCOUNT, AUTO_POPOVER_ALL] as const
 
 /**
- * How large the page is drawn: `system` leaves it at the size the system gives
- * it, and every other value scales the whole page by that factor (the stylesheet
- * writes it as a `zoom`, so the page lays out in a smaller space and every
- * control, line and picture grows with it).
+ * How large the page is drawn: the empty value leaves it at the size the system
+ * gives it, and every other value is the percentage the whole page is scaled by
+ * (the stylesheet reads it as a `zoom`, so the page lays out in a smaller space
+ * and every control, line and picture grows with it). Any percentage from
+ * PAGE_ZOOM_MIN through PAGE_ZOOM_MAX is a value the row draws; one outside it
+ * reads as the nearer end.
+ *
+ * 空串是「跟系统」：页面一个属性都不写，尺寸就还是系统和宿主给的那个。
  */
-export const PAGE_ZOOM_SYSTEM = 'system'
-export const PAGE_ZOOM_08 = '0.8'
-export const PAGE_ZOOM_1 = '1'
-export const PAGE_ZOOM_125 = '1.25'
-export const PAGE_ZOOM_15 = '1.5'
-export const PAGE_ZOOMS = [PAGE_ZOOM_SYSTEM, PAGE_ZOOM_08, PAGE_ZOOM_1, PAGE_ZOOM_125, PAGE_ZOOM_15] as const
+export const PAGE_ZOOM_SYSTEM = ''
+/* 缩放现在是任意百分比：100 就是不动，60–200 是滑条的范围，中间每一格都算。
+   早先的固定档位（system / 0.8 / 1 / 1.25 / 1.5）在 legacy 里照样读得回来。 */
+export const PAGE_ZOOM_DEFAULT = '100'
+export const PAGE_ZOOM_MIN = 60
+export const PAGE_ZOOM_MAX = 200
+
+/** Background fill opacity as a percentage; 100 keeps the existing canvas opaque. */
+export const BACKGROUND_OPACITY_DEFAULT = '100'
+export const BACKGROUND_OPACITY_MIN = 0
+export const BACKGROUND_OPACITY_MAX = 100
 
 /**
  * The sodium rewrite (D78): `undecided` until the reader or the first probe that
@@ -305,12 +313,21 @@ export const PREFS = {
    */
   quickProviders: { type: 'list', default: [], max: QUICK_PROVIDERS_MAX, entryMax: PROVIDER_ID_MAX, drop: [OFFICIAL_MODEL_GROUP] },
   username: { type: 'text', default: '', max: USERNAME_MAX },
-  pageZoom: { type: 'choice', values: PAGE_ZOOMS, default: PAGE_ZOOM_SYSTEM },
+  /** The page's scale as a percentage of its own size, between PAGE_ZOOM_MIN and PAGE_ZOOM_MAX; the empty string is "follow the system". */
+  pageZoom: {
+    type: 'text',
+    default: PAGE_ZOOM_DEFAULT,
+    max: 8,
+    /* 旧的固定档位：'system' 现在就是空串（页面不写属性），其余四档换成百分比。 */
+    legacy: { system: '', '0.8': '80', '1': '100', '1.25': '125', '1.5': '150' },
+  },
   sodium: { type: 'choice', values: SODIUM_MODES, default: SODIUM_UNDECIDED },
   banLocale: { type: 'choice', values: BAN_LOCALES, default: BAN_LOCALE_EN },
   homeLayout: { type: 'choice', values: HOME_LAYOUTS, default: HOME_LAYOUT_STUDIO },
   homeRipple: { type: 'boolean', default: false },
   palette: { type: 'choice', values: PALETTES, default: PALETTE_CLAUDE },
+  /** The background fill's opacity as a percentage, between BACKGROUND_OPACITY_MIN and BACKGROUND_OPACITY_MAX. */
+  backgroundOpacity: { type: 'text', default: BACKGROUND_OPACITY_DEFAULT, max: 3 },
   typeface: { type: 'choice', values: TYPEFACES, default: TYPEFACE_CLAUDE },
   conversationWidth: { type: 'choice', values: CONVERSATION_WIDTHS, default: CONVERSATION_WIDTH_FULL },
   composerBottomGap: { type: 'choice', values: COMPOSER_GAPS, default: COMPOSER_GAP_THEME },
@@ -333,9 +350,10 @@ export const PREFS = {
    */
   billingTable: { type: 'list', default: [], max: PRICE_ROWS_MAX, entryMax: 256, drop: [] },
   workspaceView: { type: 'boolean', default: true },
-  dockCards: { type: 'boolean', default: true },
+  /** Whether the sidebar lists its sessions by date instead of by workspace (features/date-groups). */
+  dateGroups: { type: 'boolean', default: true },
   sidebarSearch: { type: 'boolean', default: true },
-  searchStyle: { type: 'choice', values: SEARCH_STYLES, default: SEARCH_STYLE_OVERLAY },
+  searchStyle: { type: 'choice', values: SEARCH_STYLES, default: SEARCH_STYLE_STANDALONE, legacy: { overlay: SEARCH_STYLE_STANDALONE } },
   /** Whether resting the pointer on the collapsed sidebar's toggle opens the sidebar over the page. */
   sidebarPeek: { type: 'boolean', default: true },
   /** Whether the panel list carries the More menu's hidden entries and its Edit sidebar dialog. */

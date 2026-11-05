@@ -26,8 +26,6 @@ export const CHAT_FLOW_SELECTOR = '[data-chat-flow]'
 export const CHAT_NODE_SELECTOR = '[data-slot="conversation.chat.node"]'
 /** The slot the chat column renders its flow into; its children and the column's are what the host's flow rules space (D78). */
 export const CHAT_FLOW_SLOT_SELECTOR = '[data-slot="conversation.chat.flow"]'
-/** The answer a turn's process group closes on. */
-export const TURN_PROCESS_ANSWER_ATTRIBUTE = 'data-turn-process-answer'
 /**
  * On every row of a turn's process: all of a running turn's rows, and once the
  * turn ends, every row but its answer, whether or not the turn stands folded.
@@ -129,12 +127,33 @@ export const SUBMISSION_ECHO_SELECTOR = '[data-submission-echo]'
 /** The bubble the host mounts for a steering message until the turn takes it in. */
 export const PENDING_STEERING_SELECTOR = '[data-pending-steering]'
 /**
+ * The bubble the host draws around a message the reader sent. The host marks it
+ * on the bubble itself, so a reader's own message is told from the answer's
+ * bubble without reading the text.
+ */
+export const MESSAGE_BUBBLE_SELECTOR = '[data-message-bubble]'
+/**
  * A plain text box inside the composer seat: a question card's answer box
  * (under [data-question-key]) and a queued message's inline editor (under
  * [data-queue-dock]). Both are textareas, in the main session and in the
  * sidebar's subagent sessions alike.
  */
 export const COMPOSER_TEXTAREA_SELECTOR = '[data-composer-seat] textarea'
+/**
+ * The question card the host mounts for a question it asks the reader: the
+ * question, the options it offers and the box the answer is written in.
+ */
+export const QUESTION_CARD_SELECTOR = '[data-question-key]'
+/**
+ * One option row of a question card: the row the reader picks from, and the
+ * button in it that carries the mark of the option taken.
+ */
+export const QUESTION_OPTION_ROW_SELECTOR = '[data-option-row]'
+/**
+ * The settled reply: the bubble the host mounts for the answer the reader
+ * chose, with the question it answers and the answer itself.
+ */
+export const QUESTION_REPLY_SELECTOR = '[data-question-reply]'
 /** The host puts this on every process group. */
 export const PROCESS_GROUP_SELECTOR = '[data-step-process]'
 /** The host puts this on every process group's body. */
@@ -161,6 +180,26 @@ export const ASSISTANT_STEP_KIND = 'assistant-step'
 export const TOOL_CALL_KIND = 'tool-call'
 /** The kind of a turn's process group, which the host's widest flow gap follows (D78). */
 export const TURN_PROCESS_ROW_KIND = 'turn-process'
+/**
+ * The answer a turn's process group closes on.
+ *
+ * The host used to write a mark of its own on that row, and it wrote it only
+ * while the group stood folded. The host no longer writes it: the answer is
+ * the assistant step the turn's process does not hold, which the host's own
+ * rows say by their kind and by what the process marks.
+ */
+export const TURN_PROCESS_ANSWER_SELECTOR = `[${FLOW_KIND_ATTRIBUTE}="${ASSISTANT_STEP_KIND}"]:not([${TURN_PROCESS_MEMBER_ATTRIBUTE}])`
+/**
+ * The mark the host wrote on that row until 0.2.1-rc.5. The host's own gap
+ * rule named it, and the sodium table's shape for that release names it too.
+ */
+export const TURN_PROCESS_ANSWER_ATTRIBUTE = 'data-turn-process-answer'
+/**
+ * The batch of steering messages the host admits under one claim: the rows a
+ * turn's steering group holds, which the host's flow rules space apart from the
+ * rest of the flow.
+ */
+export const CHAT_STEERING_BATCH_SELECTOR = '[data-chat-steering-batch]'
 /**
  * Which part of an assistant step a row holds: the host splits a step into its
  * thinking and its output and writes the part on the row.
@@ -249,6 +288,11 @@ export const FOLD_SKIPPED_CONTROL_SELECTOR = '[data-turn-process], [data-turn-tr
 /** The shown conversation column, and the session id it carries. */
 export const CONVERSATION_SESSION_SELECTOR = '[data-phase="active"] [data-conversation-session]'
 export const CONVERSATION_SESSION_ATTRIBUTE = 'data-conversation-session'
+/** The host's per-session store key prefix; its `view` field names the active view before React commits it. */
+export const CONVERSATION_VIEW_STORAGE_PREFIX = 'dsh.conversation.'
+export const CONVERSATION_VIEW_TRAJECTORY = 'trajectory'
+export const CONVERSATION_VIEW_CONTEXT = 'context'
+export const CONVERSATION_VIEW_STATS = 'stats'
 /** The page's own phase: `hero` before a session is chosen, `active` once one is shown. */
 export const PHASE_ATTRIBUTE = 'data-phase'
 /** The composer card and the stack of cards above it. */
@@ -307,21 +351,17 @@ export const DIALOG_TRIGGER_SELECTOR = 'button[aria-haspopup="dialog"]'
 export const FOOT_AREA_SELECTOR = '[data-dsh-claude-part~="foot-area"]'
 /**
  * The host's own sidebar search: a button and an input in the workspace
- * section's header. The skin's box stands in for it, and the `icon` style
+ * section's header. The skin's button stands in for it, and the `icon` style
  * leaves the host's button in place with its click taken over, so both read
  * this slot.
  */
 export const SIDEBAR_SEARCH_SLOT_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-part~="search-slot"]'
 /** The sidebar's own column box, whose width follows the collapse and the reader's drag. */
 export const SIDEBAR_ROOT_SELECTOR = '[data-slot="sidebar"] > [data-dsh-claude-part~="sidebar-root"]'
-/**
- * The sidebar's top row: the wide brand and the collapse toggle, and the row
- * the collapsed rail keeps as its own mark's seat. The search feature reads it
- * to give the rail a row of its own under the mark.
- */
-export const SIDEBAR_LOGO_ROW_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-part~="logo-row"]'
 /** The wide brand in the sidebar's top row; the collapsed rail has none. */
 export const SIDEBAR_BRAND_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-part~="logo-row"] > [data-dsh-claude-part~="brand-button"]'
+/** The New session button; the skin's standalone search button takes the next row. */
+export const SIDEBAR_NEW_SESSION_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-part~="new-session"]'
 /**
  * The sidebar's collapse toggle, inside the top row. The desktop shells fix it
  * into the caption strip; the web leaves it the row's last cell.
@@ -329,8 +369,15 @@ export const SIDEBAR_BRAND_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-pa
 export const SIDEBAR_TOGGLE_SELECTOR = '[data-slot="sidebar"] [data-dsh-claude-part~="logo-row"] > [data-dsh-claude-part~="sidebar-toggle"]'
 /** The host's own composer is replaced by a panel of its own choice; this is that panel's seat. */
 export const CHAIN_OVERLAY_FALLBACK_ATTRIBUTE = 'data-chain-overlay-fallback'
+/**
+ * The host's modal dialog. Its Modal portals a `role="presentation"` wrapper
+ * onto `<body>` and the dialog inside it is this element, so a reader-visible
+ * surface opened from a menu (the settings panel among them) stands nowhere
+ * near the row that opened it.
+ */
+export const MODAL_DIALOG_SELECTOR = '[role="dialog"][aria-modal="true"]'
 /** The host's own open menus and modal dialogs: the foreground the skin must not walk over. */
-export const FOREGROUND_SELECTOR = '[role="dialog"][aria-modal="true"], [role="menu"]'
+export const FOREGROUND_SELECTOR = `${MODAL_DIALOG_SELECTOR}, [role="menu"]`
 /** The host's menu card and its list, which the skin injects a row into. */
 export const MENU_ROLE_SELECTOR = '[role="menu"]'
 export const MENU_LIST_SELECTOR = '[role="presentation"]'
@@ -387,6 +434,12 @@ export const SIDEBAR_HANDLE_SELECTOR = '[data-side="sidebar"]'
  * opened it (the toggle, its shortcut, a search that asks for the wide list).
  */
 export const SIDEBAR_COLLAPSED_ATTRIBUTE = 'data-sidebar-collapsed'
+/**
+ * The frame's mark while the sidebar stands as a drawer over the page: the
+ * host draws it in a narrow frame instead of a column of the grid, and the
+ * column it would have taken is gone.
+ */
+export const SIDEBAR_DRAWER_ATTRIBUTE = 'data-sidebar-drawer'
 /** The frame's mark while it gives the right panel no track at all. */
 export const RIGHTBAR_COLLAPSED_ATTRIBUTE = 'data-rightbar-collapsed'
 /**
@@ -501,7 +554,34 @@ export const DS_BOT_RETURN_SELECTOR = '.bt-return'
 export const DS_BOT_ACCOUNT_SELECTOR = '.bt-account'
 /** That menu, portalled into `<body>` while open. */
 export const DS_BOT_ACCOUNT_MENU_SELECTOR = '.bt-account-menu'
-/** The menu's last group, after its last separator: the one item that switches to Agent mode. */
-export const DS_BOT_AGENT_ITEM_SELECTOR = '.bt-account-menu > .bt-menu-sep:last-of-type ~ [role="menuitem"]'
+/** The Agent group follows the menu's first separator; signing in appends the sign-out group after it. */
+export const DS_BOT_AGENT_ITEM_SELECTOR = '.bt-account-menu > .bt-menu-sep:first-of-type + [role="menuitem"]'
 /** The top row of ds-bot's own sidebar: its brand, search and new buttons. */
 export const DS_BOT_SIDEBAR_TOP_SELECTOR = '.bt-side-top'
+
+/* ---------- dsh-video-skin ---------- */
+/** The boot animation is a full-window layer, not a dialog card capped against the scaled page (D81). */
+export const DSVS_BOOT_SELECTOR = '.dsvs-boot'
+
+/* ---------- the sidebar's session rows ---------- */
+/**
+ * One session row of any list the sidebar draws: the host keys a row
+ * `session:<id>`, and the key is what tells a session row from the New Session
+ * placeholder, from a workspace's own row and from a search result. The list a
+ * row stands in is its parent element, whichever group the reader folded it
+ * into.
+ */
+export const SESSION_ROW_KEY_ATTRIBUTE = 'data-row-key'
+export const SESSION_ROW_SELECTOR = '[data-row-key^="session:"]'
+/**
+ * The phase dot a row draws for its session: the host marks the running phase
+ * `ongoing` and uses the same attribute for every other phase it names, so this
+ * is the row's only word that its session is working. The dot is drawn inside
+ * the row, which is why the row's own attributes cannot answer for it.
+ */
+export const SESSION_PHASE_ATTRIBUTE = 'data-state'
+export const SESSION_ONGOING_STATE = 'ongoing'
+export const SESSION_ONGOING_SELECTOR = '[data-state="ongoing"]'
+
+/** Idle rows render this optional third-party leading decoration outlet. */
+export const SESSION_STATUS_OUTLET_SELECTOR = '[data-slot="sidebar.session.row.leading"]'

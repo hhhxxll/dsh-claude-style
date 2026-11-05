@@ -26,6 +26,29 @@ export function createFooterMirror(options: {
   }
 
   /**
+   * Whether a press this skin must not interrupt is in flight: the browser is
+   * between a pointerdown and its pointerup, anywhere on the page.
+   */
+  const pressing = new Set<number>()
+
+  function pressInFlight() {
+    return pressing.size > 0
+  }
+
+  // Every press on the document is tracked, in the capture phase so the set is
+  // already filled before any row's own handler runs. A press that never
+  // reports its pointerup — the window lost focus while the button was down —
+  // is cleared by the blur handler, or the card would never take a rewrite
+  // again.
+  const onPressStart = (event: PointerEvent) => { pressing.add(event.pointerId) }
+  const onPressEnd = (event: PointerEvent) => { pressing.delete(event.pointerId) }
+  const onPressCleared = () => { pressing.clear() }
+  document.addEventListener('pointerdown', onPressStart, true)
+  document.addEventListener('pointerup', onPressEnd, true)
+  document.addEventListener('pointercancel', onPressCleared, true)
+  window.addEventListener('blur', onPressCleared)
+
+  /**
    * Hide the footer's own controls in place and return the units the drawer
    * mirrors. The `sidebar.footer.action` list slot accepts arbitrary plugin
    * controls, not just buttons: a plugin may render a composite widget
@@ -50,14 +73,16 @@ export function createFooterMirror(options: {
    * Returns the live entry list for popover mirroring.
    */
   function syncFooterVisibility(footArea: Element) {
-    const fixed = fixedRead !== null && fixedRead.footArea === footArea ? fixedRead.fixed : null
-    fixedRead = null
+    const read = fixedRead !== null && fixedRead.footArea === footArea ? fixedRead : null
+    // The pass measures one footer, and only that footer's sync may take the
+    // reading: a sync for another element leaves it to the reader it belongs to.
+    if (read !== null) fixedRead = null
     const entries = footerEntriesIn(footArea)
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]
       // A sync outside a pass (the popover opening) has no read phase, and
       // reads the panels while it writes.
-      const entryOverlay = isOverlay(entry) || (fixed === null ? isFixedPanel(entry) : fixed.has(entry))
+      const entryOverlay = isOverlay(entry) || isFixedPanelForSync(entry, read)
       if (entryOverlay) {
         // An entry that is itself an overlay — a plugin's own dialog mounted
         // into the footer (the cost-meter update notice), or a fixed panel — is
@@ -90,7 +115,7 @@ export function createFooterMirror(options: {
       const all = entry.querySelectorAll('*')
       for (let j = 0; j < all.length; j++) {
         const el = all[j]
-        const overlay = isOverlay(el) || (fixed === null ? isFixedPanel(el) : fixed.has(el))
+        const overlay = isOverlay(el) || isFixedPanelForSync(el, read)
         // The mark is kept in line with what the node is now, not with what a
         // previous pass saw it be: a stale mark hides nothing (the popover skips
         // the node, the takeover leaves its branch painted) and a missing one
@@ -145,30 +170,39 @@ export function createFooterMirror(options: {
     return window.getComputedStyle(el).position === 'fixed'
   }
 
+  /** A node mounted after the read phase still needs its own fixed-position answer. */
+  function isFixedPanelForSync(el: Element, read: { fixed: Set<Element>, measured: Set<Element> } | null) {
+    if (read !== null && read.measured.has(el)) return read.fixed.has(el)
+    return isFixedPanel(el)
+  }
+
   /**
    * The footer elements laid out as fixed panels, read in the pass's read phase
    * and taken by the same pass's sync (D40): a computed style read while the
-   * pass writes forces the page's whole style recalc under it.
+   * pass writes forces the page's whole style recalc under it. `measured` tells
+   * a later sync which nodes already have an answer; a panel mounted between
+   * that read and the sync is measured on its own rather than collapsed as an
+   * ordinary entry (the Remote page's backdrop).
    */
-  let fixedRead: { footArea: Element, fixed: Set<Element> } | null = null
+  let fixedRead: { footArea: Element, fixed: Set<Element>, measured: Set<Element> } | null = null
 
   function measure(footArea: Element) {
     const fixed = new Set<Element>()
+    const measured = new Set<Element>()
     for (const entry of footerEntriesIn(footArea)) {
       const nodes = entryNodes(entry)
       for (let i = 0; i < nodes.length; i++) {
         const el = nodes[i]
-        // The overlay mark a previous pass wrote is NOT a reason to skip the
-        // node here: sync reads this set as the pass's only answer to "is this
-        // a fixed panel", so a skipped panel reads as an ordinary entry, gets
-        // the entry mark on top of its overlay mark, and the takeover's
-        // `display: contents` then flattens the panel to a 0×0 box for good
-        // (ds-harness-remote's Remote backdrop is a fixed panel inside an
-        // entry — issue: the Remote workbench opened onto nothing).
+        measured.add(el)
+        // A node already carrying the overlay mark is read like any other: the
+        // mark is this function's own earlier answer, and skipping it leaves
+        // `sync` with no reading for a panel it had marked. The node then falls
+        // back to the entry's first control, which takes the panel's box away
+        // with `display: contents` (the Remote page's own backdrop is the case).
         if (!isOverlay(el) && isFixedPanel(el)) fixed.add(el)
       }
     }
-    fixedRead = { footArea, fixed }
+    fixedRead = { footArea, fixed, measured }
   }
 
   /**
@@ -379,7 +413,14 @@ export function createFooterMirror(options: {
       stripped[s].removeAttribute('data-dsh-claude-footer-hidden')
     }
     const html = clone.outerHTML
-    if (embed.getAttribute('data-embed-html') !== html) {
+    // A replacement between pointerdown and pointerup takes the node the reader
+    // is pressing away from under them: the browser cancels the press and the
+    // click never lands. A plugin that repaints its own card while the reader is
+    // pressing it does this on every poll, so the rewrite waits for the press to
+    // finish and the next pass carries the change in. Outside a press the card
+    // stays live, which is what keeps a figure that updates while the card is
+    // open from freezing at the value it had when the card opened.
+    if (embed.getAttribute('data-embed-html') !== html && !pressInFlight()) {
       embed.setAttribute('data-embed-html', html)
       while (embed.firstChild) embed.removeChild(embed.firstChild)
       embed.appendChild(clone)
@@ -488,13 +529,13 @@ export function createFooterMirror(options: {
     // drawer is opened once.
     if (body === null) return
 
-    // While the popover is open, its mirrors must stay completely static:
-    // a content rewrite, reorder, or embedded-clone replacement under the
-    // pointer cancels the browser's :hover state and can swallow the click
-    // between pointerdown and pointerup. Sync runs only while closed;
-    // openPopover runs one final pass right before the reveal — and the
-    // sidebar-side redirection above stays live, so a newly mounted entry
-    // keeps being hidden even with the popover open.
+    // The self-built drawer builds its rows before it is revealed and must stay
+    // completely static afterwards: a rewrite under the pointer cancels the
+    // browser's :hover and can swallow the click between pointerdown and
+    // pointerup. The host's own menu is the other case — it mounts empty and
+    // these rows are what fills it, so a sync that stopped while it stands would
+    // leave the card with no rows at all. There only the embed's rewrite waits
+    // for a press (see `pressInFlight`); the rows themselves stay live.
     if (options.isOpen()) return
 
     const existingActionItems = body.querySelectorAll('[data-action-index], [data-embed-index]')
@@ -650,5 +691,14 @@ export function createFooterMirror(options: {
     }
   }
 
-  return { measure, sync, clear }
+  /** Take the press tracker off: the listeners outlive no generation. */
+  function stop() {
+    document.removeEventListener('pointerdown', onPressStart, true)
+    document.removeEventListener('pointerup', onPressEnd, true)
+    document.removeEventListener('pointercancel', onPressCleared, true)
+    window.removeEventListener('blur', onPressCleared)
+    pressing.clear()
+  }
+
+  return { measure, sync, clear, stop }
 }

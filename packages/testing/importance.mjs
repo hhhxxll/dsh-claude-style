@@ -62,7 +62,7 @@ const SURFACES = [
   ['effort picker', '.dsh-claude-effort-btn'],
   ['permission picker', '.dsh-claude-perm-btn'],
   ['account card', '.dsh-claude-account-btn'],
-  ['search panel', '.dsh-claude-search-trigger'],
+  ['search panel', '.dsh-claude-search-trigger-icon'],
 ]
 
 /**
@@ -78,15 +78,12 @@ const MARKS = [
   ['status motion sweep', 'data-dsh-claude-status-motion', 'sweep'],
   ['status motion wash', 'data-dsh-claude-status-motion', 'wash'],
   ['search style icon', 'data-dsh-claude-search-style', 'icon'],
-  ['search style overlay', 'data-dsh-claude-search-style', 'overlay'],
   ['search style standalone', 'data-dsh-claude-search-style', 'standalone'],
   ['sidebar relaxed', 'data-dsh-claude-sidebar-layout', 'relaxed'],
   ['sidebar compact', 'data-dsh-claude-sidebar-layout', 'compact'],
   ['stats inline', 'data-dsh-claude-stats-position', 'inline'],
   ['stats context', 'data-dsh-claude-stats-position', 'context'],
   ['footer takeover', 'data-dsh-claude-footer-takeover', ''],
-  ['dock look card', 'data-dsh-claude-dock-look', 'card'],
-  ['dock look flush', 'data-dsh-claude-dock-look', 'flush'],
   ['mascot crab', 'data-dsh-claude-mascot', 'crab'],
   ['mascot deepy', 'data-dsh-claude-mascot', 'deepy'],
   ['custom brand mark', 'data-dsh-claude-custom-mark', ''],
@@ -94,9 +91,9 @@ const MARKS = [
   ['custom brand word image', 'data-dsh-claude-custom-word', 'image'],
   ['custom brand tint', 'data-dsh-claude-custom-tint', ''],
   ['custom brand accent', 'data-dsh-claude-accent', '#d97757'],
-  // The zoom the reader picks: the sheet keys rules on each of its values, and
-  // the walk had no state that reached them (D9). The colour card under the
-  // Claude palette waits for a spec that reads its mark (surface.json).
+  // The zoom the reader picks: the sheet keys its one `zoom` rule on a factor the
+  // skin projects from this attribute (shared/page-zoom.ts), so the mark is the
+  // whole state and the rule it reaches is the page drawn at that factor.
   ['page zoom 80', surfaceAttribute('skin.page-zoom'), '0.8'],
   ['page zoom 125', surfaceAttribute('skin.page-zoom'), '1.25'],
   ['page zoom 150', surfaceAttribute('skin.page-zoom'), '1.5'],

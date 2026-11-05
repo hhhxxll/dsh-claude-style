@@ -23,8 +23,9 @@ body[data-dsh-claude-style] [data-composer-card][data-composer-variant="inline"]
    The host's own seat is one button carrying the same two texts; two hit areas
    cannot nest in one button, so the box is the container and each text is its
    own button. */
+/* The host writes an inline display on its root (D9). */
 body[data-dsh-claude-style] [data-dsh-claude-model-host] {
-  display: none;
+  display: none !important;
 }
 body[data-dsh-claude-style] [data-dsh-claude-part~="trailing"] .dsh-claude-model-seat {
   display: inline-flex;
@@ -135,6 +136,15 @@ body[data-dsh-claude-style] [data-dsh-claude-part~="trailing"] > [data-dsh-claud
 body[data-dsh-claude-style] [data-composer-stats],
 body[data-dsh-claude-style] [data-composer-stat] {
   display: none;
+}
+/* The dock keeps the host's floor for the readings it expects even while the skin
+   has taken them out of it: ui-conversation's InputBar reserves one 22px row plus
+   a 4px pad under the card, so the projections landing never move the composer.
+   In the context position the numbers live in the popover and nothing stands in
+   the dock, which left that floor as a blank line under the card. */
+body[data-dsh-claude-style][data-dsh-claude-stats-position="context"] [data-dsh-claude-part~="composer-dock"] {
+  min-height: 0;
+  padding-top: 0;
 }
 
 /* ---------- one type for the composer's bottom line ---------- */

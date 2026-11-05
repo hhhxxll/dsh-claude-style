@@ -1,7 +1,9 @@
 import * as React from 'react'
-import { AUTO_POPOVER_ACCOUNT, AUTO_POPOVER_ALL, AUTO_POPOVER_OFF, BRAND_CLAUDE, BRAND_DEEPSEEK, PAGE_ZOOM_08, PAGE_ZOOM_1, PAGE_ZOOM_125, PAGE_ZOOM_15, PAGE_ZOOM_SYSTEM, PALETTE_COLORING_BRAND, PALETTE_COLORING_CUSTOM, USERNAME_MAX } from '../../constants'
+import { AUTO_POPOVER_ACCOUNT, AUTO_POPOVER_ALL, AUTO_POPOVER_OFF, BRAND_CLAUDE, BRAND_DEEPSEEK, PAGE_ZOOM_DEFAULT, PAGE_ZOOM_MAX, PAGE_ZOOM_MIN, PALETTE_COLORING_BRAND, PALETTE_COLORING_CUSTOM, USERNAME_MAX } from '../../constants'
 import { COMBINE_SVGS } from 'virtual:dsh-claude-style/generated'
 import { createHostToast } from '../../shared/host-toast'
+import { pageZoomPercent } from '../../shared/page-zoom'
+import { PercentControl } from './settings-percent-control'
 import { PreviewCards } from '../../shared/preview-cards'
 import type { Prefs } from '../../constants'
 import type { PreviewOption } from '../../shared/preview-cards'
@@ -91,13 +93,6 @@ export function createSettingsGeneralTab(): SettingsTab {
       { value: AUTO_POPOVER_ACCOUNT, label: copy('autoPopoverAccount') },
       { value: AUTO_POPOVER_ALL, label: copy('autoPopoverAll') },
     ]
-    const pageZoomOptions: SegmentOption<Prefs['pageZoom']>[] = [
-      { value: PAGE_ZOOM_SYSTEM, label: copy('pageZoomSystem') },
-      { value: PAGE_ZOOM_08, label: copy('pageZoom08') },
-      { value: PAGE_ZOOM_1, label: copy('pageZoom1') },
-      { value: PAGE_ZOOM_125, label: copy('pageZoom125') },
-      { value: PAGE_ZOOM_15, label: copy('pageZoom15') },
-    ]
     const username = view.username
     return [
       {
@@ -136,7 +131,17 @@ export function createSettingsGeneralTab(): SettingsTab {
           'pageZoom',
           copy('pageZoomTitle'),
           copy('pageZoomDesc'),
-          controls.segment(pageZoomOptions, prefs.pageZoom, value => { write({ pageZoom: value }) }),
+          React.createElement(PercentControl, {
+            percent: pageZoomPercent(prefs.pageZoom),
+            min: PAGE_ZOOM_MIN,
+            max: PAGE_ZOOM_MAX,
+            defaultPercent: Number(PAGE_ZOOM_DEFAULT),
+            fieldLabel: copy('pageZoomPercentLabel'),
+            trackLabel: copy('pageZoomTrackLabel'),
+            resetLabel: copy('pageZoomReset'),
+            onPick: percent => { write({ pageZoom: String(percent) }) },
+            onReset: () => { write({ pageZoom: PAGE_ZOOM_DEFAULT }) },
+          }),
           { experimental: true },
         ),
       },

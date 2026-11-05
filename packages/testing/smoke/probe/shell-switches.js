@@ -40,7 +40,9 @@
           permissionsControl: document.querySelectorAll('.dsh-claude-perm-container').length +
             (document.body.hasAttribute('data-dsh-claude-permissions') ? 1 : 0),
           workspaceView: document.querySelectorAll('.dsh-claude-ws-segments').length,
-          sidebarSearch: document.querySelectorAll('[data-dsh-claude-search-row], .dsh-claude-search-trigger').length,
+          sidebarSearch: (window.__slots || []).filter(function (entry) {
+            return entry.id === 'dsh-claude-style.search' || entry.seat === 'dsh-claude-style.search'
+          }).length,
           viewTabs: document.querySelectorAll('[data-dsh-view-tabs]').length,
           // The composer restyle's gate: the feature writes it on <body> and
           // takes it off again when its scope choice is off.
@@ -114,6 +116,20 @@
           archived: await clickSegment('archived'),
           active: await clickSegment('active'),
         }
+        // 宿主自己的视图菜单也提供「单列表」（扁平）：读者在那里选的一档是他的分组，
+        // 不是日期视图留下的痕迹，跟着走一遍已归档再回来也还是它。
+        var hostStore = window.__dshSmokeHost.workspaceViewStore
+        hostStore.actions.setGroupBy('flat')
+        document.body.appendChild(document.createElement('i'))
+        await sleep(300)
+        r.switches.flat = {
+          picked: readView(null),
+          archived: await clickSegment('archived'),
+          active: await clickSegment('active'),
+        }
+        hostStore.actions.setGroupBy('workspace')
+        document.body.appendChild(document.createElement('i'))
+        await sleep(200)
         r.switches.allOff = await settleSwitch(allSwitches(false))
       })
       r.switches.allOn = await settleSwitch(allSwitches(true))

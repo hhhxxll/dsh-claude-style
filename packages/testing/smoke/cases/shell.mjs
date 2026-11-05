@@ -50,7 +50,7 @@ export default {
     check('a custom accent takes the accent tokens, with the light ink on a dark fill',
       tinted.accent === '#1a7f5a' && tinted.accentInk === '#faf9f5', JSON.stringify({ accent: tinted.accent, ink: tinted.accentInk }))
     check('an unpicked inline-code colour keeps the card\'s own ink for each scheme, so the chip stays legible on the dark canvas',
-      !!tinted.codeInk && tinted.codeInk.light === 'rgb(148, 51, 51)' && tinted.codeInk.dark === 'rgb(232, 160, 138)',
+      !!tinted.codeInk && tinted.codeInk.light === 'rgb(22, 22, 22)' && tinted.codeInk.dark === 'rgb(253, 253, 253)',
       JSON.stringify(tinted.codeInk))
     const accented = brand.accented || {}
     const accentRgb = brand.accentRgb
@@ -172,6 +172,9 @@ export default {
       laid.titlePosition === 'fixed' && laid.titleZ === '30' &&
         laid.titleRegion === 'no-drag' && laid.utilitiesRegion === 'no-drag' && laid.cornerRegion === 'no-drag',
       JSON.stringify({ position: laid.titlePosition, z: laid.titleZ, regions: [laid.titleRegion, laid.utilitiesRegion, laid.cornerRegion] }))
+    check('the lifted title is drawn in the caption row, where a press on its own place reaches it: the cluster\'s own fade is dropped while the title stands outside that cluster',
+      laid.titleHit === true && laid.clusterMask === 'none',
+      JSON.stringify({ hit: laid.titleHit, mask: laid.clusterMask }))
     check('the words the row carries are the window\'s own: a press on the title starts no selection',
       laid.titleSelect === 'none' && laid.headerSelect === 'none',
       JSON.stringify({ title: laid.titleSelect, header: laid.headerSelect }))
@@ -199,10 +202,11 @@ export default {
       JSON.stringify({ tight: tight, natural: naturalRow }))
     const off = b.off || {}
     const back = b.back || {}
-    check('switching the feature off hands the row back whole — the strip the other feature placed stays — and switching it on places both sides again',
+    check('switching the feature off hands the row back whole — the strip the other feature placed stays, and the cluster\'s own fade with it — and switching it on places both sides again',
       off.marks.band === null && off.marks.title === false && off.marks.utilities === false && off.marks.corner === false &&
-        off.stripStamped === true &&
-        back.marks.band === 'title actions' && back.marks.title === true && back.marks.utilities === true,
+        off.stripStamped === true && off.clusterMask !== 'none' &&
+        back.marks.band === 'title actions' && back.marks.title === true && back.marks.utilities === true &&
+        back.titleHit === true && back.clusterMask === 'none',
       JSON.stringify({ off: off, back: back }))
     const left = b.left || {}
     check('taking the desktop shell\'s marker away leaves no band marker and no stamps behind',
@@ -229,45 +233,39 @@ export default {
     check('Enter on an open composer menu reaches the host', same(r.keys, ['host picked the menu item']), JSON.stringify(r.keys))
     commonChecks(r)
   },
-  // The sidebar's search box: placed by the style preference — in the brand
-  // row resting hidden, in a row of its own below it, or not drawn at all
-  // while the host's own button stands — and opening the host's modal through
+  // The sidebar's search entry: the Standalone style registers a host panel-list
+  // row without a main-panel seat; the Icon style hands it back and leaves the
+  // host's own search control in place. Either way the host's modal opens through
   // a root of the skin's own.
   search(r) {
     basicChecks(r)
     const search = r.search || {}
-    check('the search box goes in the brand row beside the brand, and rests hidden until the sidebar is hovered',
-      search.placed === true && search.rowMarked === true && search.resting === 'hidden', JSON.stringify(search))
-    check('pressing the search box renders the host modal through a root of the skin\'s own', search.modalRendered === true, JSON.stringify(search))
+    check('the Standalone style registers the search entry in the sidebar panel list when the case starts',
+      search.registered === true && search.rowMarked === false, JSON.stringify(search))
+    check('pressing the host\'s search control renders the host modal through a root of the skin\'s own', search.modalRendered === true, JSON.stringify(search))
     const standalone = search.standalone || {}
-    check('the Standalone style gives the box a row of its own under the brand row, shown without a hover, and the brand row keeps the host\'s layout',
-      standalone.barAfterRow === true && standalone.triggerInBar === true && standalone.triggerVisibility === 'visible' &&
-        standalone.rowMarked === false && standalone.hostSlotPosition === 'absolute',
+    check('the Standalone style keeps the panel entry and hides the host\'s own search slot',
+      standalone.panelRegistered === true && standalone.rowMarked === false && standalone.hostSlotPosition === 'absolute',
       JSON.stringify(standalone))
-    // The rows under it span the column's own padding, so the box's border has
-    // to stand on those two edges: its row may add no inline padding of its own.
-    check('the Standalone box is exactly as wide as the rows under it',
-      standalone.boxWidth !== null && standalone.boxWidth === standalone.barWidth && standalone.boxWidth > 0,
-      JSON.stringify({ boxWidth: standalone.boxWidth, barWidth: standalone.barWidth }))
     const icon = search.icon || {}
-    check('the Icon style draws no box of the skin\'s, puts the host\'s own search slot back in the header, and takes its click over',
-      icon.triggerInRow === false && icon.rowMarked === false && icon.barAfterRow === false &&
+    check('the Icon style hands the panel entry back, leaves the host\'s search slot in the header, and takes its click over',
+      icon.panelRegistered === false && icon.rowMarked === false &&
         icon.hostSlotPosition !== 'absolute' && icon.hostSlotWidth > 10 && icon.hostClicksReachingHost === 0,
       JSON.stringify(icon))
     const back = search.back || {}
-    check('switching the style back to Cover the brand seats the box in the brand row again, live',
-      back.triggerInRow === true && back.rowMarked === true && back.triggerVisibility === 'hidden' && back.hostSlotPosition === 'absolute',
+    check('switching the style back to Standalone registers the entry again, live',
+      back.panelRegistered === true && back.rowMarked === false && back.hostSlotPosition === 'absolute',
       JSON.stringify(back))
-    // The New session row carries the same host markup the box's own caps are
+    // The New session row carries the same host markup the palette's caps are
     // cut for; both are read field by field, so the hints cannot drift apart.
     const caps = search.keycaps || {}
     const cap = Array.isArray(caps.search) && caps.search.length === 1 ? caps.search[0] : null
-    check('the New session row wears the search box\'s own key caps, and the `+` between them is gone',
+    check('the New session row wears the search button\'s own key caps, and the `+` between them is gone',
       cap !== null && Array.isArray(caps.shortcut) && caps.shortcut.length === 2 &&
         caps.shortcut.every((entry) => same(entry, cap)) &&
         caps.separators.length === 1 && caps.separators.every((display) => display === 'none'),
       JSON.stringify(caps))
-    check('teardown takes the search box, its row mark and its root away',
+    check('teardown takes the search entry and its root away',
       search.left === 0 && search.rootUnmounted === true, JSON.stringify(search))
     commonChecks(r)
   },
@@ -424,6 +422,10 @@ export default {
       wallClaude.base === '#ffffff' && wallClaude.popover === claude.popover && wallClaude.account === claude.account &&
         wallClaude.search === claude.search,
       JSON.stringify({ wallpaper: wallClaude, claude }))
+    const half = hp.halfWallpaper || {}
+    check('the background opacity multiplies the wallpaper mask while the cards keep their paint',
+      /^color\(srgb 1 1 1 \/ 0\.43\)$/.test(half.mask || '') && half.popover === claude.popover && half.search === claude.search,
+      JSON.stringify(half))
     check('with the wallpaper gone the skin\'s own fills are back and the mask is lifted',
       CLAUDE_FILLS.every(([key, value]) => claude[key] === value) && claude.sidebarFill === '#fafafa' &&
         claude.mask === 'rgba(0, 0, 0, 0)',

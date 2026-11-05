@@ -135,7 +135,7 @@ export interface HostSlotOptions {
 /** One registered slot entry: how it was declared, and the store it hands out. */
 interface HostSlotRegistration {
   /** A label is a string or a thunk the owner re-reads on every projection, so it follows the locale. */
-  options: { id?: string, label?: string | (() => string) }
+  options: { id?: string, label?: string | (() => string), priority?: number }
   store?: { create(): HostSlotStore }
 }
 
@@ -432,6 +432,11 @@ interface HostCommandResult {
 export interface HostUiSessionService {
   current?: { value?: { key?: unknown } }
   sessionStatus?: HostSnapshotSource<HostSessionStatusSnapshot>
+}
+
+/** The shell's `uiWorkspace`: open one session as a single UI navigation action. */
+export interface HostUiWorkspaceService {
+  openSession(id: string): void
 }
 
 /** The shell's `uiConversation`: one session's conversation binding. */

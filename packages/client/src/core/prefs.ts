@@ -1,4 +1,6 @@
-import { BRAND_ATTR, BRAND_DEEPSEEK, COMPOSER_ATTR, COMPOSER_GAP_ATTR, COMPOSER_GAP_THEME, CONTEXT_DISPLAY_ATTR, CONTEXT_NUMBERS_ATTR, DOCK_LOOK_ATTR, DOCK_LOOK_CARD, DOCK_LOOK_FLUSH, EFFORT_ACCENT_ATTR, FOOTER_ATTR, MASCOT_ATTR, MASCOT_BRAND, MASCOT_CRAB, MASCOT_DEEPY, MOTION_ATTR, MOTION_FULL, MOTION_REDUCED, ONGOING_INDICATOR_ATTR, PAGE_ZOOM_ATTR, PAGE_ZOOM_SYSTEM, PACKAGE_NAME, PALETTE_ATTR, PALETTE_CARD_ATTR, PALETTE_COLORING_BRAND, PALETTE_COLORING_CUSTOM, PREF_DEFAULTS, SEARCH_STYLE_ATTR, SETTINGS_ENTRY_FALLBACK, SIDEBAR_LAYOUT_ATTR, STATS_POSITION_ATTR, STATUS_MOTION_ATTR, TYPEFACE_ATTR } from '../constants'
+import { BACKGROUND_OPACITY_ATTR, BACKGROUND_OPACITY_MAX, BACKGROUND_OPACITY_VAR, BRAND_ATTR, BRAND_DEEPSEEK, COMPOSER_ATTR, COMPOSER_GAP_ATTR, COMPOSER_GAP_THEME, CONTEXT_DISPLAY_ATTR, CONTEXT_NUMBERS_ATTR, EFFORT_ACCENT_ATTR, FOOTER_ATTR, MASCOT_ATTR, MASCOT_BRAND, MASCOT_CRAB, MASCOT_DEEPY, MOTION_ATTR, MOTION_FULL, MOTION_REDUCED, ONGOING_INDICATOR_ATTR, PAGE_ZOOM_ATTR, PAGE_ZOOM_VAR, PACKAGE_NAME, PALETTE_ATTR, PALETTE_CARD_ATTR, PALETTE_COLORING_BRAND, PALETTE_COLORING_CUSTOM, PREF_DEFAULTS, SEARCH_STYLE_ATTR, SETTINGS_ENTRY_FALLBACK, SIDEBAR_LAYOUT_ATTR, STATS_POSITION_ATTR, STATUS_MOTION_ATTR, TYPEFACE_ATTR } from '../constants'
+import { backgroundOpacityOf, projectBackgroundOpacity } from '../shared/background-opacity'
+import { pageZoomOf, pageZoomText, projectPageZoomFactor } from '../shared/page-zoom'
 import type { PrefKey, Prefs } from '../constants'
 import type { HostContext } from '@dsh-claude-style/engine/host'
 import { clampPrefs, PREFS } from '@dsh-claude-style/contracts/prefs'
@@ -116,7 +118,6 @@ const MIRRORS = [
   },
   { key: 'typeface', attr: TYPEFACE_ATTR, value: (prefs: Prefs) => prefs.typeface },
   { key: 'mascot', attr: MASCOT_ATTR, value: resolveMascot },
-  { key: 'dockCards', attr: DOCK_LOOK_ATTR, value: (prefs: Prefs) => prefs.dockCards ? DOCK_LOOK_CARD : DOCK_LOOK_FLUSH },
   { key: 'searchStyle', attr: SEARCH_STYLE_ATTR, value: (prefs: Prefs) => prefs.searchStyle },
   { key: 'sidebarLayout', attr: SIDEBAR_LAYOUT_ATTR, value: (prefs: Prefs) => prefs.sidebarLayout },
   { key: 'ongoingIndicator', attr: ONGOING_INDICATOR_ATTR, value: (prefs: Prefs) => prefs.ongoingIndicator },
@@ -126,9 +127,30 @@ const MIRRORS = [
   { key: 'composerBottomGap', attr: COMPOSER_GAP_ATTR, value: (prefs: Prefs) => prefs.composerBottomGap === COMPOSER_GAP_THEME ? false : prefs.composerBottomGap },
   { key: 'effortAccent', attr: EFFORT_ACCENT_ATTR, value: (prefs: Prefs) => prefs.effortAccent },
   { key: 'statusMotion', attr: STATUS_MOTION_ATTR, value: (prefs: Prefs) => prefs.statusMotion },
-  // Following the system writes no attribute at all: every zoom rule hangs off
-  // a factor, so the page keeps the size the system and the host give it.
-  { key: 'pageZoom', attr: PAGE_ZOOM_ATTR, value: (prefs: Prefs) => prefs.pageZoom === PAGE_ZOOM_SYSTEM ? false : prefs.pageZoom },
+  // The page's scale is this attribute alone; the sheet's `zoom` reads it
+  // through the property `projectPageZoomFactor` projects from it, written
+  // right after the mirrors below. At 100% the attribute is taken off, and the
+  // page keeps the size the system and the host give it.
+  {
+    key: 'pageZoom',
+    attr: PAGE_ZOOM_ATTR,
+    value: (prefs: Prefs) => {
+      const factor = pageZoomOf(prefs.pageZoom)
+      return factor === 1 ? false : pageZoomText(factor)
+    },
+  },
+  // The background's opacity is this attribute alone; the canvas fills read it
+  // through the property `projectBackgroundOpacity` projects from it, written
+  // right after the mirrors below. At 100 the attribute is taken off, and the
+  // fills keep the opaque canvas they have always painted.
+  {
+    key: 'backgroundOpacity',
+    attr: BACKGROUND_OPACITY_ATTR,
+    value: (prefs: Prefs) => {
+      const percent = Math.round(backgroundOpacityOf(prefs.backgroundOpacity) * 100)
+      return percent === BACKGROUND_OPACITY_MAX ? false : String(percent)
+    },
+  },
   { key: 'collapseFooter', attr: FOOTER_ATTR, value: (prefs: Prefs) => prefs.collapseFooter && !footerTakeoverRetired },
 ] as const satisfies readonly PrefMirror[]
 
@@ -150,6 +172,12 @@ export function adoptPrefs(next: Prefs) {
       if (value === false) document.body.removeAttribute(mirror.attr)
       else document.body.setAttribute(mirror.attr, String(value))
     }
+    // After the attribute, which is what it reads: the sheet's half of the page's
+    // scale, written here rather than a frame later by the scale watcher.
+    projectPageZoomFactor()
+    // The canvas fills' opacity rides the same channel: the property is written
+    // from the attribute here, like the scale above.
+    projectBackgroundOpacity()
     writeMotionAttribute(next.motion)
   }
   notifyAll(prefsListeners, next)
@@ -158,6 +186,8 @@ export function adoptPrefs(next: Prefs) {
 /** Take back every attribute adoptPrefs mirrors onto the document: the page goes back to the host (entry.ts). */
 export function clearPrefsAttributes() {
   for (const name of MIRROR_ATTRS) document.body.removeAttribute(name)
+  document.body.style.removeProperty(PAGE_ZOOM_VAR)
+  document.body.style.removeProperty(BACKGROUND_OPACITY_VAR)
 }
 
 /** Whether the operating system asks for reduced motion right now. */
