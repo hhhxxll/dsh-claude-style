@@ -4,11 +4,19 @@ import { buildElement, setAttributeIfChanged, writeTextInPlace } from '@dsh-clau
 import { requestFrame } from '@dsh-claude-style/engine/frame'
 import { writeScroll } from '@dsh-claude-style/engine/scroll-owner'
 import { createCopy } from '../../core/i18n'
-import COPY from './composer.copy.json'
+import type { FeatureUi } from '../../core/feature'
+import type { HostContext } from '@dsh-claude-style/engine/host'
+import type manifest from './question-card.manifest'
+import COPY from './question-card.copy.json'
 
 const copy = createCopy(COPY)
 const CUSTOM_ROW_SELECTOR = ':is([role="radiogroup"], [role="group"]) > div:has(textarea)'
+// A question without options asks for one typed answer: the host draws that field
+// boxed inside the group instead of as an option row, and it names itself.
+const FREE_TEXT_SELECTOR = ':is([role="radiogroup"], [role="group"]) > div:has(> textarea)'
 const CUSTOM_ATTR = 'data-dsh-claude-question-custom'
+/** The mark's value on the field a question with no options draws, which carries no mark of its own. */
+const FREE_TEXT_VALUE = 'free'
 const CUSTOM_ACTIVE_ATTR = 'data-dsh-claude-question-custom-active'
 const LABEL_CLASS = 'dsh-claude-question-custom-label'
 const SHORTCUT_CLASS = 'dsh-claude-question-submit-shortcut'
@@ -43,7 +51,21 @@ function buildSubmitShortcut() {
 
 /** The host keeps the component's root in the composer chain; only its section travels. */
 export function createQuestionCards() {
-  const cards = observeMatches<HTMLElement>(QUESTION_CARD_SELECTOR, () => requestFrame({ write: sync }))
+  let released = false
+  const pendingFrames = new Set<() => void>()
+  /** A queued write belongs to this installation until it runs or is released. */
+  function queue(write: () => void) {
+    if (released) return
+    const cancel = requestFrame({
+      write() {
+        pendingFrames.delete(cancel)
+        if (released) return
+        write()
+      },
+    })
+    pendingFrames.add(cancel)
+  }
+  const cards = observeMatches<HTMLElement>(QUESTION_CARD_SELECTOR, () => queue(sync))
   const labels = new Map<HTMLElement, HTMLButtonElement>()
   const customSelected = new Set<HTMLElement>()
   const placements = new Map<HTMLElement, Placement>()
@@ -100,6 +122,7 @@ export function createQuestionCards() {
   function syncCustomAnswers(surface: HTMLElement, seen: Set<HTMLElement>) {
     for (const row of surface.querySelectorAll<HTMLElement>(CUSTOM_ROW_SELECTOR)) {
       seen.add(row)
+      const freeText = row.matches(FREE_TEXT_SELECTOR)
       let label = labels.get(row)
       if (label === undefined) {
         label = buildElement('button', LABEL_CLASS)
@@ -107,11 +130,16 @@ export function createQuestionCards() {
         label.setAttribute('role', row.parentElement?.getAttribute('role') === 'group' ? 'checkbox' : 'radio')
         labels.set(row, label)
       }
-      // The radio and the answer field are the host's; the label stands
-      // between them in the stylesheet's two-column grid.
-      if (row.children[1] !== label) row.insertBefore(label, row.children[1] ?? null)
-      writeTextInPlace(label, copy('questionCustom'))
-      setAttributeIfChanged(row, CUSTOM_ATTR, '')
+      // The radio and the answer field are the host's; an option row's label
+      // stands between them in the stylesheet's two-column grid, while the field
+      // of a question with no options names itself the way its placeholder does.
+      if (freeText) {
+        if (label.isConnected) label.remove()
+      } else {
+        if (row.children[1] !== label) row.insertBefore(label, row.children[1] ?? null)
+        writeTextInPlace(label, copy('questionCustom'))
+      }
+      setAttributeIfChanged(row, CUSTOM_ATTR, freeText ? FREE_TEXT_VALUE : '')
       const active = customSelected.has(row) || row.querySelector('textarea')!.value.trim() !== ''
       row.toggleAttribute(CUSTOM_ACTIVE_ATTR, active)
       label.setAttribute('aria-checked', String(active))
@@ -135,22 +163,21 @@ export function createQuestionCards() {
     const custom = event.target.closest<HTMLElement>(CUSTOM_ROW_SELECTOR)
     if (custom !== null && surface.contains(custom)) {
       customSelected.add(custom)
-      requestFrame({
-        write() {
-          if (!custom.isConnected) return
-          sync()
-          custom.querySelector('textarea')!.focus()
-        },
+      queue(() => {
+        if (!custom.isConnected) return
+        sync()
+        custom.querySelector('textarea')!.focus()
       })
       return
     }
     if (event.target.closest('[data-option-row] > button[role]') === null) return
     for (const row of surface.querySelectorAll<HTMLElement>(CUSTOM_ROW_SELECTOR)) customSelected.delete(row)
-    requestFrame({ write: sync })
+    queue(sync)
   }
   document.addEventListener('click', onChoice)
 
   function sync() {
+    if (released) return
     const seenRows = new Set<HTMLElement>()
     const seenFrames = new Set<HTMLElement>()
     for (const frame of cards.all()) {
@@ -179,6 +206,9 @@ export function createQuestionCards() {
   return {
     sync,
     release() {
+      released = true
+      for (const cancel of pendingFrames) cancel()
+      pendingFrames.clear()
       document.removeEventListener('click', onChoice)
       for (const [frame, placement] of placements) {
         frame.append(placement.surface)
@@ -200,4 +230,20 @@ export function createQuestionCards() {
       cards.release()
     },
   }
+}
+
+/**
+ * The switch's teardown hands a pending card back to the composer seat, so
+ * turning it off mid-question leaves the host's own card where the host put it.
+ */
+export function install(_ctx: HostContext, ui: FeatureUi<typeof manifest>) {
+  const questionCards = createQuestionCards()
+  ui.questionCard = {
+    sync: questionCards.sync,
+    /** A typed custom answer marks its row selected. */
+    onInput: questionCards.sync,
+    /** The custom option's label follows the locale. */
+    onCopyChange: questionCards.sync,
+  }
+  return () => questionCards.release()
 }

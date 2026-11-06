@@ -14,7 +14,7 @@ import { writeScroll } from '@dsh-claude-style/engine/scroll-owner'
 import { captureComposerCaret, composerComposing, focusKeepingComposerCaret } from '../../shared/composer-caret'
 import { createPlaceholderCopy } from './placeholder-copy'
 import { installWindowBlurMirror } from './selection-mirror'
-import { createQuestionCards } from './question-card'
+import { createComposerResponsive } from './responsive'
 
 /** Inspection views where the host's composer seat stands down; content and plugin views keep it. */
 const COMPOSER_HIDDEN_VIEWS: ReadonlySet<string> = new Set([CONVERSATION_VIEW_TRAJECTORY, CONVERSATION_VIEW_CONTEXT, CONVERSATION_VIEW_STATS])
@@ -59,7 +59,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   const cards = observeComposerCards()
   const placeholders = observeComposerPlaceholders()
   const placeholderCopy = createPlaceholderCopy(cards, placeholders, composerComposing)
-  const questionCards = createQuestionCards()
+  const responsive = createComposerResponsive()
   /**
    * The attachment tiles the skin marked, read once at install so a generation
    * whose teardown a hot reload dropped still has its marks swept.
@@ -358,7 +358,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     placeholderCopy.sync(hero, active)
     syncDraftState(found)
     syncControls(found)
-    questionCards.sync()
+    responsive.sync(found, active)
     syncRootMarks()
   }
 
@@ -473,16 +473,15 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     /** A copy source changed, the composer-scope preference among them: read again now. */
     onCopyChange() {
       readState()
-      questionCards.sync()
     },
-    /** A composer input: refresh the hint and the custom answer's selected mark. */
+    /** A composer input: refresh the hint. */
     onInput() {
       placeholderCopy.onInput(hero, active)
-      questionCards.sync()
     },
     onPointerDown: focusEditorOnPress,
     /** The composer card changed size: the transcript follows it. */
     reposition(reason: 'viewport' | 'composer') {
+      responsive.measure()
       if (reason === 'composer') followTranscript()
     }
   }
@@ -495,7 +494,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     stopWindowBlur()
     document.removeEventListener('compositionend', onCompositionEnd, true)
     placeholderCopy.dispose()
-    questionCards.release()
+    responsive.dispose()
     cards.release()
     placeholders.release()
     document.body.removeAttribute(COMPOSER_ATTR)

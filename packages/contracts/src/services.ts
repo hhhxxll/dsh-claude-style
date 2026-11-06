@@ -18,9 +18,8 @@ export interface HostSnapshotSource<Snapshot> {
   subscribe(listener: () => void): () => void
 }
 
-/** The session list's own snapshot: which session the shell shows, and every row's summary. */
+/** The session list's own snapshot: every row's summary. */
 export interface HostSessionListSnapshot {
-  current?: string | null
   /** `pending` until the host's list has answered; the readers wait for `ready`. */
   phase?: string
   ids: string[]
@@ -430,8 +429,18 @@ interface HostCommandResult {
 
 /** The shell's `uiSession`: which session is selected, and how it is doing. */
 export interface HostUiSessionService {
-  current?: { value?: { key?: unknown } }
+  current?: {
+    value?: { key?: unknown }
+    /** Main-view identity changes, exposed by Desktop 0.2.1-rc.5. */
+    subscribe?(listener: () => void): () => void
+  }
   sessionStatus?: HostSnapshotSource<HostSessionStatusSnapshot>
+}
+
+/** ui-workspace's session menu slot props on Desktop 0.2.1-rc.5. */
+export interface HostSessionMenuProps {
+  sessionId: string
+  useMenuOpenState?(): readonly [boolean, (open: boolean) => void]
 }
 
 /** The shell's `uiWorkspace`: open one session as a single UI navigation action. */

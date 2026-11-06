@@ -120,14 +120,11 @@ export const SIDEBAR_LAYOUT_RELAXED = 'relaxed'
 export const SIDEBAR_LAYOUT_COMPACT = 'compact'
 export const SIDEBAR_LAYOUTS = [SIDEBAR_LAYOUT_RELAXED, SIDEBAR_LAYOUT_COMPACT] as const
 
-/**
- * The mark a conversation still running carries in the sidebar: a light
- * breathing in place over the idle seat's hollow circle, or the ring turning
- * that the skin drew before the light.
- */
+/** Independent running styles: breathing marker, turning ring, or title shimmer. */
 export const ONGOING_INDICATOR_BREATHE = 'breathe'
 export const ONGOING_INDICATOR_RING = 'ring'
-export const ONGOING_INDICATORS = [ONGOING_INDICATOR_BREATHE, ONGOING_INDICATOR_RING] as const
+export const ONGOING_INDICATOR_SHIMMER = 'shimmer'
+export const ONGOING_INDICATORS = [ONGOING_INDICATOR_BREATHE, ONGOING_INDICATOR_RING, ONGOING_INDICATOR_SHIMMER] as const
 
 /** The chat area's animation switch: on plays the ported set (features/chat-*), off leaves the area to the host. */
 export const CHAT_ANIMATIONS_OFF = 'off'
@@ -202,12 +199,8 @@ export const AUTO_POPOVER_SCOPES = [AUTO_POPOVER_OFF, AUTO_POPOVER_ACCOUNT, AUTO
  * and every control, line and picture grows with it). Any percentage from
  * PAGE_ZOOM_MIN through PAGE_ZOOM_MAX is a value the row draws; one outside it
  * reads as the nearer end.
- *
- * 空串是「跟系统」：页面一个属性都不写，尺寸就还是系统和宿主给的那个。
  */
 export const PAGE_ZOOM_SYSTEM = ''
-/* 缩放现在是任意百分比：100 就是不动，60–200 是滑条的范围，中间每一格都算。
-   早先的固定档位（system / 0.8 / 1 / 1.25 / 1.5）在 legacy 里照样读得回来。 */
 export const PAGE_ZOOM_DEFAULT = '100'
 export const PAGE_ZOOM_MIN = 60
 export const PAGE_ZOOM_MAX = 200
@@ -240,6 +233,9 @@ export const PROVIDER_ID_MAX = 128
 export const SIDEBAR_HIDDEN_MAX = 32
 export const PANEL_ID_MAX = 128
 export const PLUGINS_PANEL_ID = 'plugins'
+/** Bounds for profile-persisted manual reminders; session ids remain opaque. */
+export const MANUAL_UNREAD_LIMIT = 2048
+export const MANUAL_UNREAD_ID_LIMIT = 1024
 /**
  * The custom price table (billing-table.ts): most rows kept, the longest model
  * name accepted, and the longest rate written as text — rates are decimal text
@@ -297,6 +293,8 @@ export const PREFS = {
   /** It was a boolean before it grew its choices. */
   autoPopover: { type: 'choice', values: AUTO_POPOVER_SCOPES, default: AUTO_POPOVER_ALL, legacy: { true: AUTO_POPOVER_ALL, false: AUTO_POPOVER_OFF } },
   composerScope: { type: 'choice', values: COMPOSER_SCOPES, default: COMPOSER_SCOPE_ALL },
+  /** Whether the host's question card is redrawn and moved to the end of the conversation; off leaves it in the composer as the host draws it. */
+  questionCard: { type: 'boolean', default: true },
   modelPicker: { type: 'boolean', default: true },
   /**
    * Whether the skin draws the reasoning-effort slider. Off hands the composer's
@@ -321,7 +319,6 @@ export const PREFS = {
     type: 'text',
     default: PAGE_ZOOM_DEFAULT,
     max: 8,
-    /* 旧的固定档位：'system' 现在就是空串（页面不写属性），其余四档换成百分比。 */
     legacy: { system: '', '0.8': '80', '1': '100', '1.25': '125', '1.5': '150' },
   },
   sodium: { type: 'choice', values: SODIUM_MODES, default: SODIUM_UNDECIDED },
@@ -365,6 +362,9 @@ export const PREFS = {
   sidebarHidden: { type: 'list', default: [], max: SIDEBAR_HIDDEN_MAX, entryMax: PANEL_ID_MAX, drop: [PLUGINS_PANEL_ID] },
   sidebarLayout: { type: 'choice', values: SIDEBAR_LAYOUTS, default: SIDEBAR_LAYOUT_RELAXED },
   ongoingIndicator: { type: 'choice', values: ONGOING_INDICATORS, default: ONGOING_INDICATOR_BREATHE },
+  /** Explicit reminders stay separate from the host's completion-unread state. */
+  manualUnread: { type: 'boolean', default: true },
+  manualUnreadIds: { type: 'list', default: [], max: MANUAL_UNREAD_LIMIT, entryMax: MANUAL_UNREAD_ID_LIMIT, drop: [] },
   turnNav: { type: 'boolean', default: true },
   viewTabs: { type: 'boolean', default: true },
   headerBand: { type: 'boolean', default: true },
