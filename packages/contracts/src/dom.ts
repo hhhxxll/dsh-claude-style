@@ -131,6 +131,21 @@ export const PENDING_STEERING_SELECTOR = '[data-pending-steering]'
  */
 export const MESSAGE_BUBBLE_SELECTOR = '[data-message-bubble]'
 /**
+ * The row of controls under a message: the host's own clock and its copy
+ * button. The value says which side the clock stands on — `start` on a message
+ * the reader sent, `end` under an answer — so the row a message's own controls
+ * belong in is told without a class name.
+ */
+export const MESSAGE_ACTION_ROW_ATTRIBUTE = 'data-clock'
+/** The same contract in selector form. */
+export const MESSAGE_ACTION_ROW_SELECTOR = '[data-clock]'
+/**
+ * The key of the chat node a flow row renders, which is the key the loaded
+ * timeline's own node carries. It is how a row in the page is matched to its
+ * node in the chat snapshot, whose `seq` is the event the message arrived in.
+ */
+export const CHAT_NODE_KEY_ATTRIBUTE = 'data-chat-node-key'
+/**
  * A plain text box inside the composer seat: a question card's answer box
  * (under [data-question-key]) and a queued message's inline editor (under
  * [data-queue-dock]). Both are textareas, in the main session and in the
@@ -186,7 +201,9 @@ export const TURN_PROCESS_ROW_KIND = 'turn-process'
  * The host used to write a mark of its own on that row, and it wrote it only
  * while the group stood folded. The host no longer writes it: the answer is
  * the assistant step the turn's process does not hold, which the host's own
- * rows say by their kind and by what the process marks.
+ * rows say by their kind and by what the process marks. A running turn counts
+ * that row into its process as well, so this selector names the answer once the
+ * turn has closed; CHAT_ANSWER_ROW_SELECTOR is the row's name while it streams.
  */
 export const TURN_PROCESS_ANSWER_SELECTOR = `[${FLOW_KIND_ATTRIBUTE}="${ASSISTANT_STEP_KIND}"]:not([${TURN_PROCESS_MEMBER_ATTRIBUTE}])`
 /**
@@ -204,6 +221,13 @@ export const CHAT_GROUP_PART_ATTRIBUTE = 'data-chat-group-part'
 export const CHAT_GROUP_PART_REASONING = 'reasoning'
 /** The part value of a step's output row. */
 export const CHAT_GROUP_PART_RESPONSE = 'response'
+/**
+ * The answer's own row of an assistant step: the part that is not the step's
+ * thinking. A turn's process holds that row too while the turn runs — the host
+ * marks every row of a live turn, the answer's included, and drops the mark when
+ * the turn closes — so the member mark names the answer only after it has ended.
+ */
+export const CHAT_ANSWER_ROW_SELECTOR = `[${FLOW_KIND_ATTRIBUTE}="${ASSISTANT_STEP_KIND}"]:not([${CHAT_GROUP_PART_ATTRIBUTE}="${CHAT_GROUP_PART_REASONING}"])`
 /**
  * The words of a process group's header: the one child of the control the host
  * does not mark decorative (its icon and chevron sit in an aria-hidden span).

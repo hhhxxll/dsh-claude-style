@@ -1,5 +1,5 @@
 /**
- * The browser half's declared logic surface (D77): the functions the logic layer
+ * The browser half's declared logic surface (D87): the functions the logic layer
  * of the specs (packages/testing/specs/logic/) may call below the page, and the
  * one stylesheet a placement function measures against.
  *
@@ -80,6 +80,7 @@ export { ACTIVITY_THINKING, activityWords, waitingWord } from './shared/turn-act
 export { inPageColumns, inPageLength, installFrameColumns } from './shared/page-scale-columns'
 export { sidebarDefaultWidth } from './shared/sidebar-width'
 export { pageZoomOf, pageZoomPercent, pageZoomText } from './shared/page-zoom'
+export { webfontRules } from './shared/webfont-rules'
 export { install as installActiveFirst } from './features/active-first/active-first'
 export { install as installRowSkip } from './features/row-skip/row-skip'
 export { ARCHIVED_PAGE_SIZE, archivedOrder, createArchivedList } from './features/workspace/archived-list'

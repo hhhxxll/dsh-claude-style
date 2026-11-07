@@ -1,7 +1,7 @@
 /**
  * The host contract as one table (D3): the literals in packages/contracts/src/dom.ts,
  * each with what the skin reads it for and how the contract test checks it on
- * a live host (D77).
+ * a live host (D87).
  *
  * The table is build and test data rather than runtime data: the browser bundle
  * carries the literals alone, so the notes cost the page nothing. The build
@@ -12,12 +12,12 @@
  *
  * The host build these entries were checked on is the one the service shapes
  * name (packages/contracts/src/services.ts, 0.2.1-alpha.1), and the lane's
- * `contract` scenario walks every `probe` below against a live host (D3, D77).
+ * `contract` scenario walks every `probe` below against a live host (D3, D87).
  */
 import * as dom from './dom'
 
 /**
- * The page state an entry is checked in (D77): the empty page, the moment a
+ * The page state an entry is checked in (D87): the empty page, the moment a
  * submission goes through, an answer streaming in, a settled conversation of two
  * turns, the host's own account menu open, or the host's dark flip. `any` holds
  * everywhere the page is served.
@@ -34,7 +34,7 @@ type HostDomProbeState = 'any' | 'hero' | 'sending' | 'streaming' | 'conversatio
  * - `computed` — the element `within` names, or that element's parent under
  *   `parent`, resolves `property`; the value the host snapshot holds under
  *   `record` is compared as the host's own output, so a difference is reported
- *   as an observation (D77).
+ *   as an observation (D87).
  * - `global` — the dotted path resolves on the page.
  * - `value` — the string appears as the value of some attribute.
  * - `rail-geometry` — the rail's marks and its scroller's content height agree
@@ -71,7 +71,7 @@ interface HostDomEntry {
   id: string
   /** The literal, as the host writes it. */
   value: string
-  /** How the contract test checks it (D77). */
+  /** How the contract test checks it (D87). */
   probe: HostDomProbe
   /**
    * A bare attribute name (`data-placeholder`) rather than a selector: what the
@@ -99,6 +99,9 @@ export const HOST_DOM: HostDomEntry[] = [
   { id: 'chat.turn-process-kind', value: dom.TURN_PROCESS_ROW_KIND, probe: { state: 'any', kind: 'none' }, use: 'the kind of a turn’s process group, named in the host’s gap rule the sodium table matches whole (D78)' },
   { id: 'chat.group-part-response', value: dom.CHAT_GROUP_PART_RESPONSE, probe: { state: 'any', kind: 'none' }, use: 'the part value of a step’s output row, named in the host’s gap rule the sodium table matches whole (D78)' },
   { id: 'chat.node', value: dom.CHAT_NODE_SELECTOR, probe: { state: 'conversation', kind: 'selector' }, use: 'the node a flow item renders its message into; an item whose node is empty is the one the host’s flow rules collapse, which the sodium rewrite keeps as an attribute (D78)' },
+  { id: 'chat.node-key', value: dom.CHAT_NODE_KEY_ATTRIBUTE, probe: { state: 'conversation', kind: 'attribute' }, use: 'the key of the chat node a flow row renders: how a row is matched to its node, whose seq is the event the message arrived in and the cut an edit or a retraction forks at' },
+  { id: 'chat.message-actions', value: dom.MESSAGE_ACTION_ROW_SELECTOR, probe: { state: 'conversation', kind: 'selector' }, use: 'the row of controls under a message; the skin draws a reader’s edit and retract buttons into the row whose clock starts it' },
+  { id: 'chat.message-clock', value: dom.MESSAGE_ACTION_ROW_ATTRIBUTE, probe: { state: 'conversation', kind: 'attribute' }, use: 'the same contract as an attribute name: which side the clock of a message’s controls stands on' },
   { id: 'chat.call', value: dom.CHAT_CALL_SELECTOR, probe: { state: 'conversation', kind: 'selector' }, use: 'one tool call row: structure the follow watches for, and the estimate prices the call by the tool it runs' },
   { id: 'chat.call-tool', value: dom.CHAT_CALL_TOOL_SELECTOR, probe: { state: 'conversation', kind: 'selector' }, use: 'the host’s tool view inside a call row, which names the tool the call runs' },
   { id: 'chat.call-tool-attribute', value: dom.CHAT_CALL_TOOL_ATTRIBUTE, probe: { state: 'conversation', kind: 'attribute' }, use: 'the same contract as an attribute name: the tool a call row runs' },
@@ -158,6 +161,7 @@ export const HOST_DOM: HostDomEntry[] = [
   { id: 'chat.tool-call-kind', value: dom.TOOL_CALL_KIND, probe: { state: 'any', kind: 'none' }, use: 'the kind of a tool call\u2019s row, counted as a tool in the header\u2019s figures; the lane\u2019s processSummary scenario holds it' },
   { id: 'chat.group-part', value: dom.CHAT_GROUP_PART_ATTRIBUTE, probe: { state: 'conversation', kind: 'attribute' }, use: 'which part of an assistant step a row holds, which tells a thought from an output' },
   { id: 'chat.group-part-reasoning', value: dom.CHAT_GROUP_PART_REASONING, probe: { state: 'conversation', kind: 'value' }, use: 'the part value of a step\u2019s thinking row' },
+  { id: 'chat.answer-row', value: dom.CHAT_ANSWER_ROW_SELECTOR, probe: { state: 'conversation', kind: 'selector' }, use: 'the answer\u2019s own row of an assistant step, named by its part: a live turn marks the answer row as a process member too, so the member mark tells the answer only once the answer has ended' },
   { id: 'process.header-label', value: dom.PROCESS_HEADER_LABEL_SELECTOR, probe: { state: 'conversation', kind: 'selector', within: 'process.activity' }, use: 'the words of a process group\u2019s header, which the counted summary stands in for' },
   { id: 'chat.running-text', value: dom.CHAT_RUNNING_TEXT_SELECTOR, probe: { state: 'streaming', kind: 'selector', within: 'chat.running' }, use: 'the words of the live turn\u2019s running row, which the waiting line stands in for beside the host\u2019s whale' },
   { id: 'chat.running-icon', value: dom.CHAT_RUNNING_ICON_SELECTOR, probe: { state: 'streaming', kind: 'selector', within: 'chat.running' }, use: 'the host\u2019s own running indicator at the head of the live turn\u2019s row, which the waiting line hides under the Claude brand and stands its own loader in for' },
