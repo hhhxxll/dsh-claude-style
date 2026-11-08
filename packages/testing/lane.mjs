@@ -4,6 +4,12 @@
  * the shape of one assertion (D87).
  */
 
+import surfaceTable from './data/surface.json' with { type: 'json' }
+
+const STATS_LINE = surfaceTable.surface.find((entry) => entry.id === 'stats.inline-line')
+const STATS_FOOTER_LINE = surfaceTable.surface.find((entry) => entry.id === 'stats.footer-line')
+if (STATS_LINE?.selector === undefined || STATS_FOOTER_LINE?.attribute === undefined) throw new Error('lane: the statistics surfaces are incomplete')
+
 /**
  * The host's page markers this lane reads. Each one is a D3 entry in
  * `packages/contracts/src/dom.ts`, which the skin reads for the same reason; a marker
@@ -12,7 +18,9 @@
 const HOST = {
   composer: '[data-composer-input]', // COMPOSER_INPUT_SELECTOR
   composerCard: '[data-composer-card]', // COMPOSER_CARD_SELECTOR
+  composerSeat: '[data-composer-seat]', // COMPOSER_SELECTOR
   userRow: '[data-chat-flow-kind="user"]', // FLOW_KIND_ATTRIBUTE with the host's user kind
+  answerRow: '[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])', // TURN_PROCESS_ANSWER_SELECTOR
   flow: '[data-chat-flow]', // CHAT_FLOW_SELECTOR
   streaming: '[data-streaming]', // STREAMING_SELECTOR
   turnProcess: 'button[data-turn-process]', // the host's own process control, which the skin leaves alone
@@ -35,6 +43,8 @@ const SKIN = {
   echoAttribute: 'data-submission-echo', // SUBMISSION_ECHO_SELECTOR without its brackets
   // The other mark the pin reads while a door rolls (FOLLOW_HOLD_ATTR).
   hold: '[data-dsh-claude-follow-hold]', // FOLLOW_HOLD_ATTR
+  statsLine: STATS_LINE.selector,
+  statsFooterLine: STATS_FOOTER_LINE.attribute,
 }
 
 /** Both tables, for the sampler that runs inside the page. */

@@ -195,6 +195,9 @@ export const ASSISTANT_STEP_KIND = 'assistant-step'
 export const TOOL_CALL_KIND = 'tool-call'
 /** The kind of a turn's process group, which the host's widest flow gap follows (D78). */
 export const TURN_PROCESS_ROW_KIND = 'turn-process'
+/** A settled turn's tail row, which carries the answer's own action controls. */
+const TURN_TAIL_KIND = 'turn-tail'
+export const TURN_TAIL_SELECTOR = `[${FLOW_KIND_ATTRIBUTE}="${TURN_TAIL_KIND}"]`
 /**
  * The answer a turn's process group closes on.
  *
@@ -456,6 +459,12 @@ export const RIGHTBAR_PANEL_SELECTOR = '[data-sidebar-right-panel]'
 export const RIGHTBAR_HANDLE_SELECTOR = '[data-side="rightbar"]'
 /** The sidebar's drag handle; the host places it at the sidebar's own width. */
 export const SIDEBAR_HANDLE_SELECTOR = '[data-side="sidebar"]'
+/**
+ * The conversation column's width handle: the host draws a 2px bar on its own
+ * `::after` and reveals it while the pointer is over the hit strip, so the skin
+ * owns when that bar is up (features/width-handle, issue #270).
+ */
+export const WIDTH_HANDLE_SELECTOR = '[data-width-handle]'
 /**
  * The frame's collapse marker: the host writes it on the frame while the
  * sidebar is closed and takes it away while the sidebar stands open, whatever
