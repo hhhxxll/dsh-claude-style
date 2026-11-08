@@ -2,7 +2,7 @@ import { AUTO_POPOVER_OFF } from '../../constants'
 import { findSidebarRoot } from '@dsh-claude-style/engine/host'
 import { getUsername } from '../../shared/identity'
 import { readPrefs } from '../../core/prefs'
-import { POPOVER_CLOSE_DELAY, POPOVER_OPEN_DELAY, closeOtherPopovers, createHoverIntent, positionAnchoredPopover, removeStrayNodes } from '../../shared/popover'
+import { POPOVER_CLOSE_DELAY, closeOtherPopovers, createHoverIntent, positionAnchoredPopover, removeStrayNodes } from '../../shared/popover'
 import type { createAccountRows } from './rows'
 
 /**
@@ -26,7 +26,9 @@ export function createAccountDrawer(options: {
   let accountPopover: HTMLElement | null = null
   let popoverBody: HTMLElement | null = null
   let settingsItem: HTMLElement | null = null
-  const popoverHoverIntent = createHoverIntent(openPopover, closePopover, POPOVER_OPEN_DELAY, POPOVER_CLOSE_DELAY)
+  // The same row, drawn by the skin: it opens on the pointer's arrival with no
+  // dwell, so the two account surfaces answer a hover the same way.
+  const popoverHoverIntent = createHoverIntent(openPopover, closePopover, 0, POPOVER_CLOSE_DELAY)
   // Whether the popover is up because it was CLICKED (rather than hovered).
   // Clicking the account row opens the ban-screen easter egg and leaves the
   // pointer inside the popover, so without this the row's own mouseleave

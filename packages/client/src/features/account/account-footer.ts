@@ -10,7 +10,7 @@ import { createAccountSurface } from './surface'
 import type { AccountSurfaceMode } from './surface'
 import { createAccountDrawer } from './account-drawer'
 import { createFooterSeats } from './footer-seats'
-import { POPOVER_CLOSE_DELAY, POPOVER_OPEN_DELAY, closeOtherPopovers, createHoverIntent, pressKeepsPopoverOpen, registerPopover, unregisterPopover } from '../../shared/popover'
+import { POPOVER_CLOSE_DELAY, closeOtherPopovers, createHoverIntent, pressKeepsPopoverOpen, registerPopover, unregisterPopover } from '../../shared/popover'
 import { inPageBox } from '../../shared/page-zoom'
 import { resolveDisplayName } from '../../shared/identity'
 import type { HostContext } from '@dsh-claude-style/engine/host'
@@ -54,8 +54,11 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   })
   // The host path's hover intent. The host owns its menu and unmounts it on
   // close, so this drives the host's trigger and dismisses the menu with the
-  // Escape the host's own Menu handles.
-  const hostHoverIntent = createHoverIntent(openHostMenu, closeHostMenuForHover, POPOVER_OPEN_DELAY, POPOVER_CLOSE_DELAY)
+  // Escape the host's own Menu handles. The row opens on the pointer's arrival
+  // with no dwell: the footer entry is the reader's own account, not a control
+  // they cross on the way somewhere else, so the menu is already there when
+  // they look at it.
+  const hostHoverIntent = createHoverIntent(openHostMenu, closeHostMenuForHover, 0, POPOVER_CLOSE_DELAY)
   /**
    * Identity of the row bindings THIS generation installed. A client reload
    * drops the old generation's disposals but the host's row node outlives

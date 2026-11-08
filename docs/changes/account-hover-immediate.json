@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-08",
+  "group": "improvements",
+  "order": 0,
+  "external": false,
+  "zh": "改善账号行与头像的悬停，指针到达即打开菜单，不再等待一百毫秒的停留",
+  "en": "Improve the account row and avatar's hover to open the menu on the pointer's arrival, with no hundred-millisecond dwell"
+}
