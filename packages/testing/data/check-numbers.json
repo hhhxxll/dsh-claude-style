@@ -552,7 +552,7 @@
       "nothing the skin runs leaves an uncaught error or an unhandled rejection": [
         0
       ],
-      "only the three features that read the session list were switched off: the permission control, the model picker and the manual unread marks; the date view reads it only once the bell is pressed": [
+      "only the three features that read the session list were switched off: the permission control, the model picker and the manual unread marks; the date view reads it only once the bell is pressed, and the sound cues stand down with their setting": [
         3
       ],
       "every unit the footer holds is hidden in place before the drawer is ever opened, the plugin's inline box included": [
@@ -595,7 +595,7 @@
       "a repeated same-state frame reads nothing more": [
         1
       ],
-      "no feature reported a failure (line 286)": [
+      "no feature reported a failure (line 287)": [
         0
       ],
       "the skin's rail stands in the host rail's slot, one mark per turn, the host's rail hidden but laid out": [
@@ -611,6 +611,15 @@
       "switching it off hands the host its rail back; on stands the skin's in again, live": [
         0,
         1
+      ],
+      "a long conversation's card scrolls, and the pointer's height over the rail's lines is where the list stands — proportional over the span between the ends' rests": [
+        0,
+        2,
+        4,
+        20
+      ],
+      "left of the lines the list stands still, and nothing stands between the wheel and the card's list": [
+        0
       ],
       "a host that writes no place on its marks keeps the reading position and presses the mark at the row's place, the first row included": [
         4
@@ -1059,7 +1068,7 @@
       "a view switch slides the pill to the newly active tab (line 146)": [
         1
       ],
-      "the title is handed the room left between its own edge and the controls once the strip's width is reserved, and the row it left starts at the title box without the host's old inset": [
+      "the title is handed the room up to the cluster beside it, and the row it left starts at the title box without the host's old inset": [
         1,
         28
       ],
@@ -1216,6 +1225,12 @@
       ]
     },
     "packages/testing/stats-overlay.mjs": {
+      "the overlaid figures leave no reserved dock below the card": [
+        0
+      ],
+      "控制台没有异常": [
+        0
+      ],
       "the ring the skin draws stands in the row after the seat box, inside the card": [
         1
       ],
@@ -1235,7 +1250,7 @@
         7,
         9
       ],
-      "控制台没有异常": [
+      "控制台没有异常 (line 299)": [
         0
       ]
     },

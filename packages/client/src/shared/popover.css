@@ -21,7 +21,7 @@ body[data-dsh-claude-style] .dsh-claude-popover-card {
   background: var(--dsw-alias-bg-overlay, #ffffff);
   border: 1px solid var(--dsw-alias-border-l1, #e9e9e9);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.08);
+  box-shadow: 0 10px 32px rgba(20, 20, 19, 0.16), 0 2px 8px rgba(20, 20, 19, 0.08);
   padding: 6px;
   box-sizing: border-box;
   z-index: var(--dsh-claude-layer-float);
@@ -70,7 +70,7 @@ body[data-dsh-claude-style] :is([data-dsh-claude-account-menu], [data-dsh-claude
   border: 1px solid var(--dsw-alias-border-l1, #e9e9e9);
   border-radius: 12px;
   background: var(--dsh-claude-card);
-  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.08);
+  box-shadow: 0 10px 32px rgba(20, 20, 19, 0.16), 0 2px 8px rgba(20, 20, 19, 0.08);
   font-family: var(--dsw-font-family);
 }
 /* The card's visible fill is the MenuSurface material layer, not this box:
@@ -114,6 +114,10 @@ body[data-dsh-claude-style] :is([data-dsh-claude-account-menu], [data-dsh-claude
   width: 16px;
   height: 16px;
   color: var(--dsw-alias-label-secondary, #70686a);
+}
+/* More's icons take the row's own ink, as Claude's sidebar menu draws them. */
+body[data-dsh-claude-style] [data-dsh-claude-more-menu] [data-dsh-claude-part~="menu-item-icon"] {
+  color: inherit;
 }
 body[data-dsh-claude-style] :is([data-dsh-claude-account-menu], [data-dsh-claude-hero-menu], [data-dsh-claude-more-menu]) [data-dsh-claude-part~="menu-item-icon"] svg {
   width: 16px;
@@ -268,4 +272,19 @@ body[data-dsh-claude-style] .dsh-claude-popover-item.dsh-claude-popover-item-sta
 /* Ensure popover items only display inside the popover */
 body[data-dsh-claude-style] [data-dsh-claude-part~="foot-area"] > .dsh-claude-popover-item {
   display: none !important;
+}
+
+/* ---------- A host tooltip over a skin card ---------- */
+/* The host draws its tooltip in a fixed bubble portalled to the body and states
+   the bubble's own place in its sheet, below every card this skin floats. A
+   bubble opened from a control inside one — the model picker's rate badge is the
+   one that showed it — is therefore painted under the card that asked for it,
+   and the reader sees only the words past the card's right edge. The bubble
+   takes the tooltip layer: above the cards that raise it, under a takeover,
+   which covers the window whole. The selector is the host bubble's own pair of
+   marks: `role="tooltip"` for the surface and `data-portal` for the body mount
+   (a bubble the host draws inside the card is clipped with it and takes no
+   place here). */
+body[data-dsh-claude-style] [role="tooltip"][data-portal] {
+  z-index: var(--dsh-claude-layer-tooltip);
 }
