@@ -1,33 +1,9 @@
 #!/usr/bin/env node
 /**
- * e2e.mjs — the end-to-end lane: a real `dsh web` with this checkout's plugin,
- * a scripted model service, and a browser on the page (D87).
- *
- * The smoke's stand-in page reproduces the structure its author knows; this lane
- * runs the assembled client and asserts what only it shows — that a scripted
- * answer renders as the reader sees it, that a scripted tool call becomes a row
- * with its result, that the conversation never jumps or slides backward while
- * the answer streams in, that the send flight hands the reader's words over
- * without a blank frame, and that both palettes capture the README frame's own
- * picture with nothing personal in it. The `contract` scenario walks packages/contracts/src/table.ts against the same page, so
- * each host literal the skin depends on is checked where it lives (D3), and the
- * `importance` scenario holds every `!important` the skin writes to one the page
- * needs (packages/testing/importance.mjs, D9).
- *
- * This file is the runner: it boots each scenario's instance, samples the page
- * once per frame while the turn runs, and writes the evidence of a failure. The
- * scenarios are the table in packages/testing/scenarios.mjs.
- * Every scenario runs against its own scratch instance, so nothing a scenario
- * writes can reach another. The instances stand beside each other: the walk runs
- * several scenarios at once (DEFAULT_JOBS, `--jobs` to change it), each in a
- * scratch home of its own, over one browser the lane starts for the whole walk.
- *
- * Usage: node packages/testing/e2e.mjs [--scenario <name>[,<name>…]] [--shard <index>:<total>] [--jobs <n>] [--headed] [--out <dir>] [--delay <ms>]
- *        --scenario names what to run; without it the walk is every scenario in
- *        the table (packages/testing/scenarios.mjs) but the parked pair below.
- *        --shard takes one slice of that walk, so several runs hold the whole
- *        of it between them (D87); a slice runs one scenario at a time, since
- *        the cloud's own parallelism is the shards.
+ * Run real `dsh web` scenarios against this checkout, the scripted model and a
+ * browser (D92), each in its own scratch home. Usage: `node packages/testing/e2e.mjs
+ * [--scenario <name>] [--shard <i>:<n>] [--jobs <n>] [--headed]`; shards run one
+ * scenario at a time.
  */
 import fs from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -43,9 +19,11 @@ import { startMockLlm } from './mock-llm.mjs'
 import { startMockPlatform, accountStore } from './mock-platform.mjs'
 import { loadModule } from '../../scripts/shared/ts-module.mjs'
 import { withLock } from '../../scripts/shared/verify-lock.mjs'
+import { runsPath } from '../../scripts/shared/debug-paths.mjs'
+import { featureCoverage } from '../../scripts/shared/feature-coverage.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
-const DEFAULT_OUT = path.join(ROOT, '.debug', 'e2e', 'out')
+const DEFAULT_OUT = runsPath(ROOT, 'e2e', 'out')
 /**
  * How long one scenario may take. A wait that never settles would otherwise hold
  * the run until the runner's own limit: this deadline writes the failure evidence
@@ -360,7 +338,8 @@ async function runScenario(name, options) {
       const context = { page, session, url: host.url, home, trace: [], notes: {}, out: options.out }
       if (scenario.beforeSend !== undefined) await scenario.beforeSend(context)
       step('sending the prompt')
-      await startTrace(page)
+      // Performance scenarios supply their own probe for every measured round.
+      if (scenario.trace !== false) await startTrace(page)
       await sendPrompt(page, scenario.prompt)
       step('waiting for the turn to settle')
       // A scenario that acts while the turn runs, beside the wait rather than after it.
@@ -374,7 +353,7 @@ async function runScenario(name, options) {
       }
       step('asserting')
       const checks = await scenario.assert(context)
-      // An observation that differs is printed as a difference and fails nothing (D87).
+      // An observation that differs is printed as a difference and fails nothing (D92).
       for (const item of checks) say(`  ${item.ok ? '✓' : item.observation === true ? '△' : '✗'} ${item.name}${item.detail === '' ? '' : `  — ${item.detail}`}\n`)
       const failed = checks.filter((item) => !item.ok && item.observation !== true).length
       const observed = checks.filter((item) => !item.ok && item.observation === true)
@@ -409,7 +388,7 @@ async function runScenario(name, options) {
 /**
  * One slice of a walk: every `<total>`th name from `<index>`. The scenarios of a
  * walk are independent of one another, so slices taken this way cover the walk
- * exactly once between them however many runners hold it (D87).
+ * exactly once between them however many runners hold it (D92).
  */
 function shardOf(names, spec) {
   const at = spec.indexOf(':')
@@ -423,12 +402,15 @@ function shardOf(names, spec) {
 
 async function main() {
   const args = process.argv.slice(2)
-  // The lane reads what the host draws; a host other than the pinned one gets no verdict (D87).
+  // The lane reads what the host draws; a host other than the pinned one gets no verdict (D92).
   requireNewestHost()
   // The timing table names the scenarios that hold it (D3), so the two lists are
   // checked against each other rather than kept in step by hand.
   const { E2E_SCENARIOS } = loadModule('packages/contracts/src/timing.ts')
   const known = Object.keys(SCENARIOS)
+  const claimed = [...new Set(Object.values(featureCoverage()).flatMap((row) => row.scenarios))]
+  const missing = claimed.filter((name) => !known.includes(name))
+  if (missing.length > 0) throw new Error(`feature manifests name scenarios the lane does not hold: ${missing.join(', ')}`)
   const unknown = E2E_SCENARIOS.filter((name) => !known.includes(name))
   const unnamed = known.filter((name) => !E2E_SCENARIOS.includes(name))
   if (unknown.length > 0 || unnamed.length > 0) {

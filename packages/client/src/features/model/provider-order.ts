@@ -130,7 +130,7 @@ export function subscribeProviderOrder(listener: () => void): () => void {
 /**
  * The written order applied to a list of ids lives beside this file in
  * `ordering.ts`: it is a pure function of its two arguments, and the specs reach
- * it through the browser half's declared surface (D77), which the fetch and the
+ * it through the browser half's declared surface (D92), which the fetch and the
  * store patch below are not.
  */
 

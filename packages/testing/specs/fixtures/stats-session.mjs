@@ -21,9 +21,8 @@ const PRICED_STATS = { turns: 2, steps: 20, llmMs: 0, toolMs: 0, ttftMs: 0, ttft
 const PRICED_USAGE = { uncachedInputTokens: 1000, cacheReadTokens: 9000, cacheWriteTokens: 0, outputTokens: 100 }
 
 /**
- * The stand-in's statistics session, seated the way the host seats it (D87):
- * the composer card and its dock move into the active phase's session column,
- * whose id is the one the stand-in's projections answer for, and the two
+ * The stand-in's statistics session, seated the way the host seats it (D92):
+ * the card and its dock move into the active phase's session column, and both
  * projections land their first readings.
  */
 async function seatStatsSession(t, stats, usage) {

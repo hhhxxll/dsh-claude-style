@@ -37,9 +37,9 @@ export const BOOT_ID = `${process.pid}-${Date.now()}`
 /** How long a restart refusal holds: the helper gets its processes stopped within seconds, this only debounces. */
 const IN_FLIGHT_MS = 15_000
 
-/** Where the helper script and its logs go: this package's own `.debug/` scratch (never the system temp). */
+/** Where the helper script and its logs go: the run scratch this package owns (never the system temp). */
 function scratchDir() {
-  const dir = join(packageRoot(), '.debug', 'restart')
+  const dir = join(packageRoot(), '.debug', 'runs', 'restart')
   mkdirSync(dir, { recursive: true })
   return dir
 }
