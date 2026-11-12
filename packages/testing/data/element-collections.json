@@ -3,7 +3,7 @@
   "files": {
     "packages/client/src/features/account/account-footer.ts": 1,
     "packages/client/src/features/account/footer-mirror.ts": 2,
-    "packages/client/src/features/active-first/active-first.ts": 2,
+    "packages/client/src/features/active-first/active-first.ts": 1,
     "packages/client/src/features/caret/caret.ts": 2,
     "packages/client/src/features/chat-files/file-row-merge.ts": 5,
     "packages/client/src/features/chat-fold/message-fold.ts": 2,
@@ -29,6 +29,7 @@
     "packages/client/src/features/question-card/question-card.ts": 6,
     "packages/client/src/features/row-skip/row-skip.ts": 2,
     "packages/client/src/features/sidebar-entries/sidebar-entries.ts": 3,
+    "packages/client/src/features/sidebar-status/group-status.ts": 3,
     "packages/client/src/features/sidebar-status/sidebar-status.ts": 2,
     "packages/client/src/features/sodium/flow-items.ts": 2,
     "packages/client/src/features/workspace/archived-list.ts": 2,

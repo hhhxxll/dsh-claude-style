@@ -151,6 +151,7 @@ card leaves unset.
 | `--dsw-focus-ring-color` | literal | `rgba(20, 20, 19, 0.45)` | `rgba(250, 249, 245, 0.60)` | `rgba(20, 20, 19, 0.45)` | `rgba(250, 249, 245, 0.60)` | host's own | the keyboard focus ring: the host's own `:focus-visible` rules paint it, and the skin's fallback ring reads it |
 | `--dsh-claude-inline-code-bg` | `code-wash` | `rgba(6, 6, 6, 0.05)` | `rgba(255, 255, 255, 0.05)` | `rgba(4, 4, 6, 0.05)` | `rgba(251, 255, 255, 0.05)` | `var(--dsw-alias-markdown-inline-code)` | inline code fill |
 | `--dsh-claude-inline-code-fg` | card `code` | `#161616` | `#fdfdfd` | `#0f1115` | `#eef1f8` | `var(--dsw-alias-label-primary)` | inline code ink |
+| `--dsh-claude-classic-code` | literal | `#943333` | `#e8a08a` | `#943333` | `#e8a08a` | `light-dark(#943333, #e8a08a)` | Claude 0.19.7's optional warm inline-code ink |
 | `--dsh-claude-link` | `link` | `#184f95` | `#8ab4f8` | `#3b56d9` | `#8fa4ff` | `var(--dsw-alias-link)` | markdown links |
 | `--dsh-claude-link-underline` | `link-underline` | `rgba(24, 79, 149, 0.6)` | `rgba(138, 180, 248, 0.6)` | `rgba(59, 86, 217, 0.6)` | `rgba(143, 164, 255, 0.6)` | `color-mix(in srgb, var(--dsw-alias-link) 60%, transparent)` | markdown link underline |
 | `--dsw-alias-markdown-code-block` | `code-block` | `#ffffff` | `#212121` | `#ffffff` | `#1b1e26` | host's own |  |
@@ -179,7 +180,21 @@ card leaves unset.
 | `--dsh-claude-inverse-ink` | `inverse-ink` | `#ffffff` | `#171717` | `#feffff` | `#11141a` | `var(--dsw-alias-label-primary)` | the model picker's group label ink |
 | `--dsh-claude-table-head` | `table-head` | `#f4f4f4` | `#282828` | `#f0f1f4` | `#22252d` | `var(--dsw-alias-bg-layer-2)` | table header row |
 | `--dsh-claude-ripple-ink` | `ink-3` | `#91888a` | `#9c9395` | `#848891` | `#8a92a3` | `var(--dsw-alias-label-secondary, #8a8a85)` | the new-conversation page's glyph field, and the wake a ripple leaves in it |
-| `--dsh-claude-data-ink` | literal | `#3b6ecf` | `#3b6ecf` | `#3b6ecf` | `#3b6ecf` | `var(--dsw-alias-link, #3b6ecf)` | the home page's data blue: the deepest step of the model chart's ramp and the ink the heat grid's levels are mixed from |
+| `--dsh-claude-data-ink` | literal | `#3b6ecf` | `#3b6ecf` | `#3b6ecf` | `#3b6ecf` | `var(--dsw-alias-link, #3b6ecf)` | the home heat grid's single data blue |
+| `--dsh-claude-data-0` | literal | `#3366b3` | `#82aaff` | `#3366b3` | `#82aaff` | `light-dark(#3366b3, #82aaff)` | the Models chart and legend's categorical colour 0 |
+| `--dsh-claude-data-1` | literal | `#c4571f` | `#f0a35e` | `#c4571f` | `#f0a35e` | `light-dark(#c4571f, #f0a35e)` | the Models chart and legend's categorical colour 1 |
+| `--dsh-claude-data-2` | literal | `#167552` | `#63c59a` | `#167552` | `#63c59a` | `light-dark(#167552, #63c59a)` | the Models chart and legend's categorical colour 2 |
+| `--dsh-claude-data-3` | literal | `#7651a8` | `#c5a3e0` | `#7651a8` | `#c5a3e0` | `light-dark(#7651a8, #c5a3e0)` | the Models chart and legend's categorical colour 3 |
+| `--dsh-claude-data-4` | literal | `#08798c` | `#55c5d8` | `#08798c` | `#55c5d8` | `light-dark(#08798c, #55c5d8)` | the Models chart and legend's categorical colour 4 |
+| `--dsh-claude-data-5` | literal | `#a43b68` | `#f08db6` | `#a43b68` | `#f08db6` | `light-dark(#a43b68, #f08db6)` | the Models chart and legend's categorical colour 5 |
+| `--dsh-claude-data-6` | literal | `#806000` | `#e3bd54` | `#806000` | `#e3bd54` | `light-dark(#806000, #e3bd54)` | the Models chart and legend's categorical colour 6 |
+| `--dsh-claude-data-7` | literal | `#ad4040` | `#ef8585` | `#ad4040` | `#ef8585` | `light-dark(#ad4040, #ef8585)` | the Models chart and legend's categorical colour 7 |
+| `--dsh-claude-data-8` | literal | `#326b67` | `#83c8be` | `#326b67` | `#83c8be` | `light-dark(#326b67, #83c8be)` | the Models chart and legend's categorical colour 8 |
+| `--dsh-claude-data-9` | literal | `#65616c` | `#b8b3bf` | `#65616c` | `#b8b3bf` | `light-dark(#65616c, #b8b3bf)` | the Models chart and legend's categorical colour 9 |
+| `--dsh-claude-context-messages` | literal | `#2b7de9` | `#2b7de9` | `#2b7de9` | `#2b7de9` | `var(--dsw-alias-link, #2b7de9)` | context messages: Claude Desktop's blue category |
+| `--dsh-claude-context-tools` | literal | `#ff6b2c` | `#ff6b2c` | `#ff6b2c` | `#ff6b2c` | `var(--dsw-alias-state-warning-primary, #ff6b2c)` | context system tools: Claude Desktop's orange category |
+| `--dsh-claude-context-mcp` | literal | `#00b894` | `#00b894` | `#00b894` | `#00b894` | `var(--dsw-alias-state-success-primary, #00b894)` | context MCP tools: Claude Desktop's green category |
+| `--dsh-claude-context-system` | literal | `#e9a400` | `#e9a400` | `#e9a400` | `#e9a400` | `var(--dsw-alias-state-warning-primary, #e9a400)` | context system prompt: Claude Desktop's yellow category |
 | `--dsh-claude-ripple-wave` | literal | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `var(--dsw-alias-link, #3b6ef0)` | the front of a ripple in the new-conversation page's glyph field |
 | `--dsh-claude-scrollbar` | `scrollbar` | `rgba(213, 213, 213, 0.9)` | `rgba(62, 62, 62, 0.9)` | `rgba(209, 210, 213, 0.9)` | `rgba(55, 59, 64, 0.9)` | `var(--dsw-alias-border-l2)` | scrollbar thumb |
 | `--dsh-claude-scrollbar-hover` | `scrollbar-hover` | `rgba(138, 138, 138, 0.8)` | `rgba(113, 113, 113, 0.9)` | `rgba(134, 135, 138, 0.8)` | `rgba(105, 109, 115, 0.9)` | `var(--dsw-alias-label-caption)` | scrollbar thumb under the pointer |
@@ -274,6 +289,48 @@ grows, so a list taller than the pane was clipped at both ends, its first rows
 out of reach. The stack scrolls: the first entry's top margin and the last
 entry's bottom margin take the free space while the stack fits, and fall to
 zero once it does not, so the list starts at the top and scrolls to its end.
+
+**The conversation details rail.** The rail is the skin's own fixed column
+against the conversation column's right edge: 320px wide, a 16px left inset
+and one scroll inside, opened and retreated by the column's width (a 1360px window with an 860px column to open, 1180px or a 760px column to
+retreat) and squeezing the chat while it stands. The environment section starts
+at the top, with the preset's own words below its rows. The conversation header's
+details button opens and closes the rail. Each section is an independent native
+disclosure, initially open, with keyboard activation and a chevron beside its
+heading. Folding keeps its children mounted and its choice survives data refreshes.
+The closed heading shows a directory name, a context percentage and miniature
+meter, a turn count or an item count. Sections use 14px vertical insets and a
+hairline between them, with regular
+13/20 headings in the sans UI family with normal tracking. Environment rows
+stand on a 32px rhythm: a computer mark, a
+folder name with its parent path on the same line, then a separate branch row.
+A checkout already named by the working directory contributes only its branch.
+Other rows keep a 15/20 title over an 11.5/16 detail and a 20px trailing chip.
+The context bar is 4px tall. Messages are blue, system tools orange, MCP tools
+green and the system prompt yellow; instruction files, skills and runtime
+context use gray. Request tool names and retained message sources identify the
+parts, and surface replacements retire the contributions they cover. Parts are
+heuristic estimates proportionally calibrated to provider occupancy: the bar,
+token column and percentage column share that allocation, with percentages
+measured against the whole window. Estimated figures carry `~` and the legend's
+tooltip explains the calibration; free space is the window less occupancy.
+A section lists
+two rows; the rest fold behind a quiet full-width control that names the count
+left, which keeps a long list from pushing the sections under it out of the
+column. A background category folds the same way, keeping its two leading rows.
+With the rail standing the conversation's view switch shares the title's line at
+the row's right end, before the utilities, and the title truncates to the span
+left over. Session stats use compact 12/18 rows with a label on the left and a
+value on the right. Turns and steps come first, followed by output speed,
+first-token latency, model and tool time, cache hit and cost. The token buckets
+form a second group below a hairline, using the same type size and alignment.
+Values stay on one line so a long duration can use the row's available width.
+A finished command keeps its row
+in Background tasks, its status from the durable job records and its output from
+the log the command wrote. The section's rows are filed under quiet eyebrow
+labels by kind — commands, subagents, team — and a group appears only when it has
+a row, folding past its second row like the sections above it, so the list stays
+a summary of what actually runs.
 
 ## Typography
 

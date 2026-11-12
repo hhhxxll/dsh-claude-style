@@ -69,6 +69,8 @@ export const PALETTE_ATTR = 'data-dsh-claude-palette'
 /** The colour card the page paints, resolved from `paletteColors` (D30): a palette card id. Following the brand and the reader's four resolve to the brand's card, so those tokens stand and the custom blocks layer over them.
  * A picked card stands on its own whatever the brand mark is. */
 export const PALETTE_CARD_ATTR = 'data-dsh-claude-palette-card'
+/** The independent inline-code choice; the attribute is present only for classic outside the custom card. */
+export const INLINE_CODE_COLOR_ATTR = 'data-dsh-claude-inline-code-color'
 export const TYPEFACE_ATTR = 'data-dsh-claude-typeface'
 export const MASCOT_ATTR = 'data-dsh-claude-mascot'
 export const SEARCH_STYLE_ATTR = 'data-dsh-claude-search-style'
@@ -160,6 +162,8 @@ export const PART_ATTR = 'data-dsh-claude-part'
 /** On a host element, naming the parts its own subtree holds (packages/engine/src/parts.ts, packages/engine/src/parts-table.ts). A rule that used to ask whether an element contains another (`A:has(B)`) reads this mark instead.
  * The marking pass already walks that subtree, so the answer costs one attribute read rather than a style pass over every candidate (D9); the values are the relation names declared in the parts table. */
 export const HOLDS_ATTR = 'data-dsh-claude-holds'
+/** On the body while the session overview is installed (features/session-panel): the stylesheet hides the host's background-work chips, and the view-tab strip takes the title's line beside the title's own actions (features/view-tabs). It goes with the feature's seats, so its absence is the preference off. */
+export const SESSION_PANEL_ATTR = 'data-dsh-claude-session-panel'
 /** On the element the fold glide is pressing right now (features/chat-fold/fold-glide.ts): while it stands, the elements inside lay out at their natural height instead of being squeezed by flex (fold-motion.css). */
 export const CHAT_ROLLING_ATTR = 'data-dsh-claude-rolling'
 /** On an editable surface once the caret motion has taken it over (features/caret/). */
@@ -227,7 +231,7 @@ export const HOME_LAYOUT_ATTR = 'data-dsh-claude-home-layout'
 export const HOME_HERO_ATTR = 'data-dsh-claude-home-hero'
 /** The heat grid's ramp: how much of the heat ink each level paints, in percent, faintest first. Its length is the number of levels a day's tokens are bucketed into (features/home/data.ts); the build writes one rule per level from it (scripts/build/feature-sheets.mjs).
  * Not even steps: the low levels stay apart from each other and from the empty cell. */
-export const HOME_HEAT_RAMP = [20, 40, 65, 100] as const
+export const HOME_HEAT_RAMP = [16, 40, 64, 84, 100] as const
 /** The host half's private routes, under this half's own names; the paths are the shared contract (packages/contracts/src/routes.ts, D73), declared once for both halves. */
 export {
   BRAND_MARK_PATH as BRAND_MARK_ROUTE,
@@ -249,3 +253,5 @@ export {
 /** Placement state for the sidebar's native status cell; the host remains its state owner. */
 export const SIDEBAR_STATUS_ATTR = 'data-dsh-claude-row-status'
 export const SIDEBAR_RUNNING_TITLE_ATTR = 'data-dsh-claude-running-title'
+/** A closed workspace row whose sessions include a running one: the stylesheet draws the mark there. */
+export const WORKSPACE_RUNNING_ATTR = 'data-dsh-claude-workspace-running'

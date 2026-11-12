@@ -229,11 +229,13 @@ export default {
     check('the account width variable is the account row box width',
       r.accountWidthVar === Math.round(r.hostRowWidth) + 'px',
       JSON.stringify({ variable: r.accountWidthVar, row: r.hostRowWidth }))
-    // The card follows the row down but stops at CARD_MAX_WIDTH: past that the
-    // extra columns belong to no label in the card, they are just empty fill.
-    check('the host menu card follows the account row, stopping at its own ceiling',
+    // The card takes the wider of the account row and the footer content a
+    // plugin's entry was laid out in, so the footer stays its floor; the row's
+    // own contribution stops at CARD_MAX_WIDTH, past which the extra columns
+    // belong to no label in the card.
+    check('the host menu card is no narrower than the account row at its own ceiling',
       r.menuCardWidth !== null &&
-        Math.round(r.menuCardWidth) === Math.min(Math.round(r.hostRowWidth), CARD_MAX_WIDTH),
+        Math.round(r.menuCardWidth) >= Math.min(Math.round(r.hostRowWidth), CARD_MAX_WIDTH),
       JSON.stringify({ card: r.menuCardWidth, row: r.hostRowWidth, ceiling: CARD_MAX_WIDTH }))
     check('hovering the host account row opens the host menu; leaving it closes',
       r.hoverOpenedMenu === true && r.hoverClosedMenu === true,

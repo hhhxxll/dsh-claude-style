@@ -1,4 +1,6 @@
 import { conversationSessionId, findConversationSession, hostSessions, observeSession } from '@dsh-claude-style/engine/host'
+import { requestFrame } from '@dsh-claude-style/engine/frame'
+import { sessionProjectionFaces } from '../../shared/session-projections'
 import { hostChatSeat } from '../../core/i18n'
 import { prefsFromForm, readPrefs } from '../../core/prefs'
 import { peerPresent } from '../../shared/peer-plugin'
@@ -73,17 +75,11 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
 
   /** The host's key-addressed read faces for one session, when reachable. */
   function statsFaces(sessionId: string) {
-    const sessions = hostSessions(ctx)
-    const binding = typeof sessions?.binding === 'function' ? sessions.binding(sessionId) : undefined
-    const projections = binding?.session?.projections
-    if (typeof projections?.faceOf !== 'function') return null
-    const faces: Record<string, HostSnapshotSource<unknown>> = {}
-    for (let i = 0; i < STATS_KEYS.length; i++) faces[STATS_KEYS[i]] = projections.faceOf(STATS_KEYS[i])
-    return faces
+    return sessionProjectionFaces(ctx, sessionId, STATS_KEYS)
   }
 
   /** The estimate of the text streaming now, riding on the settled written-back total. */
-  const estimate = createStreamEstimate()
+  const estimate = createStreamEstimate(scheduleNumbers)
   estimate.watch()
 
   /** The settled cost the host priced, and the table the estimate ticks by. */
@@ -202,12 +198,19 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
    * so the new figure travels from where the old one stands (stats-count.ts).
    */
   const offCost = cost.onChange(() => {
-    readingMemo = null
+    // Cost asks already have their own 1500ms throttle; a settled answer writes
+    // immediately, while the streaming projection and text sources coalesce.
     renderNumbers()
   })
 
   /** The pie's colours this frame's read phase took, until the pass's sync uses them. */
   let pieColours: PieColours | null = null
+
+  /**
+   * The occupancy a provider sample answered for the shown session, kept while
+   * a failed attempt's zero sample stands in the projection (occupancyOf).
+   */
+  let sampledOccupancy: number | null = null
 
   /** Stop following the projections (a different session, or the teardown). */
   function releaseWatch() {
@@ -220,6 +223,8 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
     estimate.reset()
     // The settled cost belongs to the session it was read from.
     cost.follow('')
+    // So does the occupancy the last real sample answered.
+    sampledOccupancy = null
     readingMemo = null
     // The skeleton holds the panel's place, not the session's (stats-block.ts);
     // the line keeps the numbers it shows, which the next session counts on from.
@@ -227,11 +232,43 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
   }
 
   /**
+   * The occupancy the meter shows: the projection's own reading, unless its
+   * newest usage sample is a failed attempt's zero. A failed attempt reports
+   * `{ inputTokens: 0 }`, the projection's last-wins sample slot takes it, and
+   * `projectedTokens` is re-anchored to that zero, so a meter that read a fifth
+   * of the window would read 0 % until the next request reports usage. The last
+   * sample a provider did report stands while that placeholder does, and a
+   * session that never had one leaves the reading to the host's own text.
+   */
+  function occupancyOf(pressure: HostContextPressureProjection | null) {
+    if (pressure?.pressureTokens === 0) return sampledOccupancy
+    const occupancy = pressureOccupancy(pressure)
+    if (occupancy !== null) sampledOccupancy = occupancy
+    return occupancy
+  }
+
+  /**
    * Write the numbers onto whichever surface the position names. The host's panel
    * carries the rows in BOTH positions: with the numbers on a line of their own,
    * that line opens the panel (stats-binding.ts), so both show one session.
    */
+  let cancelNumbers: (() => void) | null = null
+  let numbersStopped = false
+  const numbersFrame = {
+    write() {
+      cancelNumbers = null
+      renderNumbers()
+    },
+  }
+  /** Projection, price and settlement callbacks share one write in the next frame. */
+  function scheduleNumbers() {
+    if (numbersStopped || cancelNumbers !== null) return
+    cancelNumbers = requestFrame(numbersFrame)
+  }
+
   function renderNumbers() {
+    if (cancelNumbers !== null) cancelNumbers()
+    cancelNumbers = null
     readingMemo = null
     const position = readPrefs().statsPosition
     if (position === STATS_POSITION_INLINE || position === STATS_POSITION_FOOTER) inline.render()
@@ -275,7 +312,7 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
     // pass's own: several projections can change on one settlement, and with
     // billing off there is nothing to ask for.
     if (billingChosen() && currency() !== null) cost.ask(Date.now())
-    renderNumbers()
+    scheduleNumbers()
   }
 
   /**
@@ -329,7 +366,7 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
       void loadPrices(Date.now()).then(() => {
         if (priceGeneration() === before) return
         cost.ask(Date.now(), true)
-        renderNumbers()
+        scheduleNumbers()
       })
       cost.ask(Date.now())
     }
@@ -349,7 +386,7 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
     for (let i = 0; i < meters.length; i += 1) binding.bindMeter(meters[i], false)
     // The ring reads the context-pressure projection itself; the host's meter
     // stops painting, so its text falls back to a host serving no projection.
-    const occupancy = pressureOccupancy(faceValue<HostContextPressureProjection>('contextPressure') ?? null)
+    const occupancy = occupancyOf(faceValue<HostContextPressureProjection>('contextPressure') ?? null)
       ?? (meter === null ? null : meterOccupancy(meter))
     if (skinRing !== null && ringRoot !== null) skinRing.setReading(occupancy)
     else if (meter !== null) {
@@ -433,6 +470,9 @@ export function createSessionStats(ctx: HostContext, ring: () => MeterRingFace |
     },
     /** Drop the appends, the line, the projection subscriptions and the host-node bindings. */
     teardown() {
+      numbersStopped = true
+      if (cancelNumbers !== null) cancelNumbers()
+      cancelNumbers = null
       releaseWatch()
       offCost()
       costListeners.clear()

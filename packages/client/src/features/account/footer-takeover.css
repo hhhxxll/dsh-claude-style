@@ -105,7 +105,7 @@ body[data-dsh-claude-style][data-dsh-claude-footer-takeover] [data-dsh-claude-pa
 }
 /* While the sidebar stands wide the block speaks for itself, so its copy in the
    account menu stands down: one control appears in one place. */
-body[data-dsh-claude-style]:not([data-dsh-claude-holds~="sidebar-rail"]) .dsh-claude-popover-embed:has(> section) {
+body[data-dsh-claude-style]:not([data-dsh-claude-holds~="sidebar-rail"]) .dsh-claude-popover-embed.dsh-claude-popover-embed-section {
   display: none;
 }
 
@@ -284,25 +284,17 @@ body[data-dsh-claude-style] [data-dsh-claude-part~="sidebar-root"][data-dsh-clau
 /* Embedded footer widgets: display-only plugin entries (progress bars,
    status panels — the cost-meter balance/quota stack is the known case)
    cannot collapse into a text menu item, so overrides.js embeds a live clone
-   of the entry into the popover. The embed sits above the action items with
-   a hairline separator; the cloned plugin markup keeps its own classes, so
-   the plugin's own stylesheet styles the content. */
+   of the entry into the popover. The cloned plugin markup keeps its own
+   classes, so the plugin's own stylesheet styles the content. The inset is
+   the same on all four sides: an entry that draws its own border and radius
+   reads as a box inside a box once the wrapper leaves a deeper strip at the
+   bottom. */
 body[data-dsh-claude-style] .dsh-claude-popover-embed {
-  padding: 2px 2px 6px;
+  padding: 2px;
   margin-bottom: 4px;
-  border-bottom: 0.5px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2, #dedede));
   border-radius: 7px;
 }
 
 body[data-dsh-claude-style] .dsh-claude-popover-embed[data-clickable] {
   cursor: pointer;
 }
-
-body[data-dsh-claude-style] .dsh-claude-popover-embed[data-clickable]:hover {
-  background: var(--dsh-claude-hover-bg, rgba(0, 0, 0, 0.08));
-}
-
-body[data-dsh-claude-style]:not([data-ds-dark-theme]) .dsh-claude-popover-embed {
-  border-bottom-color: var(--dsw-alias-border-l1);
-}
-

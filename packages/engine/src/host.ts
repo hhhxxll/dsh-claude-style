@@ -1,6 +1,7 @@
 import { COMPOSER_CARD_SELECTOR, COMPOSER_INPUT_SELECTOR, COMPOSER_PLACEHOLDER_SELECTOR, COMPOSER_SELECTOR, COMPOSER_STACK_SELECTOR, COMPOSER_STAT_SELECTOR, COMPOSER_VARIANT_ATTRIBUTE, CONVERSATION_SCROLL_SELECTOR, CONVERSATION_SESSION_ATTRIBUTE, CONVERSATION_SESSION_SELECTOR, CONVERSATION_VIEW_STORAGE_PREFIX, DIALOG_TRIGGER_SELECTOR, FOOT_AREA_SELECTOR, FOREGROUND_SELECTOR, MENU_ROLE_SELECTOR, MODAL_DIALOG_SELECTOR, MODEL_SLOT_SELECTOR, PERMISSION_TRIGGER_SELECTOR, PHASE_ATTRIBUTE, RIGHTBAR_TOGGLE_SELECTOR, SIDEBAR_BRAND_SELECTOR, SIDEBAR_CHAT_SELECTOR, SIDEBAR_NEW_SESSION_SELECTOR, SIDEBAR_ROOT_SELECTOR, SIDEBAR_TOGGLE_SELECTOR, WINDOWS_MENU_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import type { HostAccountService } from '@dsh-claude-style/contracts/account'
-import type { HostAssistantStep, HostBundleListAnswer, HostChatSnapshot, HostChatTarget, HostConfigFormsService, HostConversationService, HostInventoryAnswer, HostLocaleService, HostModelDirectoriesService, HostPluginBundle, HostServiceLookup, HostOutlineTurn, HostRunningCall, HostSession, HostSessionsService, HostSessionRenameAnswer, HostShortcutsService, HostSlotOptions, HostSlotsService, HostTurn, HostUiConversationService, HostUiSessionService, HostWorkspacesService, HostWorkspaceViewStore } from '@dsh-claude-style/contracts/services'
+import type { HostAssistantStep, HostBundleListAnswer, HostChatSnapshot, HostChatTarget, HostConfigFormsService, HostConversationService, HostInventoryAnswer, HostLocaleService, HostModelDirectoriesService, HostPluginBundle, HostServiceLookup, HostOutlineTurn, HostRunningCall, HostSession, HostSessionsService, HostSessionRenameAnswer, HostShortcutsService, HostSlotOptions, HostSlotsService, HostSnapshotSource, HostTurn, HostUiConversationService, HostUiSessionService, HostWorkspacesService, HostWorkspaceViewStore } from '@dsh-claude-style/contracts/services'
+import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
 import { observeMatches, subscribeMutations } from './bus'
 import { closestFrom, shown } from './dom'
 
@@ -435,6 +436,11 @@ export function turnForSeq(outline: HostOutlineTurn[] | undefined, seq: number):
  * The host's client services, each read here once (D3): a feature asks for what it does with a service, not for the service's name, so a host that renames one is answered here. The ones the contract does not type come back as `HostValue`, and the reader keeps the check it had.
  */
 
+/** A source's snapshot, or null while the service or its method is absent. */
+export function hostSnapshot<Snapshot>(source: HostSnapshotSource<Snapshot> | undefined | null): Snapshot | null {
+  return typeof source?.getSnapshot === 'function' ? source.getSnapshot() : null
+}
+
 /** The session list, and the binding each session's chat is read through. */
 export function hostSessions(lookup: HostServiceLookup | null | undefined): HostSessionsService | null {
   const sessions = lookup?.get('sessions') as HostSessionsService | undefined
@@ -560,6 +566,13 @@ export function hostWorkspaceView(lookup: HostContext | null | undefined): HostW
 /** The shell's workspace actions: open a session, start one. */
 export function hostUiWorkspace(lookup: HostServiceLookup | null | undefined): HostValue {
   return lookup?.get('uiWorkspace')
+}
+
+/** Open a file in the host's preview through its canonical resource address (D3, D94). */
+export function openHostFile(lookup: HostServiceLookup, sessionId: string, directory: string | undefined, path: string): void {
+  const sidebar = lookup.get('sidebarRight') as { openResource(address: string): unknown } | undefined
+  if (typeof sidebar?.openResource !== 'function') throw new Error('the host has no file preview controller')
+  sidebar.openResource(fileAddressFor(sessionId, directory, path))
 }
 
 /** The shell's plugin page navigation. */

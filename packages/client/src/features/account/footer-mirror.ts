@@ -113,9 +113,8 @@ export function createFooterMirror(options: {
         continue
       }
       entry.removeAttribute(FOOTER_SEAT_ATTR)
-      // A panel that stopped being one (a plugin unmounted its dialog) must
-      // not keep the mark of a pass that saw it fixed: the mark alone keeps
-      // the node out of the popover and out of the takeover's hiding.
+      // A panel that stopped being one (a plugin unmounted its dialog) keeps no
+      // mark: the mark alone keeps the node out of the popover and the hiding.
       entry.removeAttribute('data-dsh-claude-footer-overlay')
       const block = entry.tagName === 'SECTION'
       if (block) {
@@ -136,15 +135,9 @@ export function createFooterMirror(options: {
       for (let j = 0; j < all.length; j++) {
         const el = all[j]
         const overlay = isOverlay(el) || isFixedPanelForSync(el, read)
-        // The mark is kept in line with what the node is now, not with what a
-        // previous pass saw it be: a stale mark hides nothing (the popover skips
-        // the node, the takeover leaves its branch painted) and a missing one
-        // flattens a fixed panel to 0×0. Both directions are corrected here.
-        if (overlay) {
-          if (!el.hasAttribute('data-dsh-claude-footer-overlay')) el.setAttribute('data-dsh-claude-footer-overlay', '')
-        } else if (el.hasAttribute('data-dsh-claude-footer-overlay')) {
-          el.removeAttribute('data-dsh-claude-footer-overlay')
-        }
+        // The mark follows what the node is now, in both directions: a stale one
+        // hides nothing, a missing one flattens a fixed panel to 0×0.
+        el.toggleAttribute('data-dsh-claude-footer-overlay', overlay)
       }
       markFooterHiddenBranches(entry)
     }
@@ -351,7 +344,12 @@ export function createFooterMirror(options: {
       // container (a region or tabindex wrapper) is still a widget.
       const tag = entry.tagName
       const role = entry.getAttribute('role') || ''
-      return tag === 'BUTTON' || tag === 'A' || role === 'button'
+      if (tag !== 'BUTTON' && tag !== 'A' && role !== 'button') return false
+      // A card can be the control itself: a quota card is one button whose
+      // rows draw a label, an amount and a percentage each. One label belongs
+      // in a menu item; a drawing with several figures keeps its markup, so a
+      // text item would drop what the card exists to show.
+      return textPieces(entry) < 3
     }
     // Semantic meter markup is always a widget, however small.
     if (entry.querySelector('[role="progressbar"], [role="meter"], meter, progress') !== null) return false
@@ -363,9 +361,13 @@ export function createFooterMirror(options: {
     return entryText.length - triggerText.length <= 2
   }
 
-  /** Visible text of an entry, skipping overlay subtrees. */
-  function textExcludingOverlays(entry: Element) {
-    let text = ''
+  /**
+   * The entry's own text nodes, in document order, with the subtrees of any
+   * overlay left out: an open panel's copy must not change what its entry
+   * reads as.
+   */
+  function ownTextNodes(entry: Element): Text[] {
+    const nodes: Text[] = []
     const walker = document.createTreeWalker(entry, 4 /* SHOW_TEXT */, {
       acceptNode(node) {
         let p = node.parentElement
@@ -376,8 +378,28 @@ export function createFooterMirror(options: {
         return 1 // ACCEPT
       }
     })
-    while (walker.nextNode()) text += walker.currentNode.nodeValue
-    return text.trim()
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text)
+    return nodes
+  }
+
+  /**
+   * The number of separate leaves an entry writes text into. One label is an
+   * action's whole vocabulary; a card that draws figures has several (a name,
+   * an amount and a percentage per row), and a text menu item would drop them.
+   */
+  function textPieces(entry: Element): number {
+    const nodes = ownTextNodes(entry).filter(node => (node.nodeValue || '').trim() !== '')
+    let pieces = 0
+    for (let at = 0; at < nodes.length; at++) {
+      const parent = nodes[at].parentElement
+      if (parent !== null && !nodes.slice(0, at).some(earlier => earlier.parentElement === parent)) pieces++
+    }
+    return pieces
+  }
+
+  /** Visible text of an entry, skipping overlay subtrees. */
+  function textExcludingOverlays(entry: Element) {
+    return ownTextNodes(entry).map(node => node.nodeValue).join('').trim()
   }
 
   /**
@@ -444,6 +466,7 @@ export function createFooterMirror(options: {
       embed.setAttribute('data-embed-html', html)
       while (embed.firstChild) embed.removeChild(embed.firstChild)
       embed.appendChild(clone)
+      embed.classList.toggle('dsh-claude-popover-embed-section', clone.tagName === 'SECTION')
     }
   }
 

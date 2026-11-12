@@ -26,6 +26,11 @@ export const PALETTE_COLORING_BRAND = 'brand'
 export const PALETTE_COLORING_CUSTOM = 'custom'
 export const PALETTE_COLORINGS = [PALETTE_COLORING_BRAND, ...BRANDS, PALETTE_COLORING_CUSTOM] as const
 
+/** Inline code follows the active card or restores Claude 0.19.7's warm ink. */
+export const INLINE_CODE_COLOR_PALETTE = 'palette'
+export const INLINE_CODE_COLOR_CLASSIC = 'classic'
+export const INLINE_CODE_COLORS = [INLINE_CODE_COLOR_PALETTE, INLINE_CODE_COLOR_CLASSIC] as const
+
 /** How the brand art is painted: in its own colours, in the accent, or as a shape in the text colour. */
 export const BRAND_INK_ORIGINAL = 'original'
 export const BRAND_INK_ACCENT = 'accent'
@@ -153,6 +158,13 @@ export const HOME_LAYOUT_CLASSIC = 'classic'
 export const HOME_LAYOUT_STUDIO = 'studio'
 export const HOME_LAYOUTS = [HOME_LAYOUT_OFF, HOME_LAYOUT_CLASSIC, HOME_LAYOUT_STUDIO] as const
 
+/** Which sessions the studio dashboard aggregates: live main logs, one Workspace, or the whole record. */
+export const HOME_SESSION_SCOPE_ACTIVE = 'active'
+export const HOME_SESSION_SCOPE_WORKSPACE = 'workspace'
+export const HOME_SESSION_SCOPE_ALL = 'all'
+export const HOME_SESSION_SCOPES = [HOME_SESSION_SCOPE_ACTIVE, HOME_SESSION_SCOPE_WORKSPACE, HOME_SESSION_SCOPE_ALL] as const
+export type HomeSessionScope = typeof HOME_SESSION_SCOPES[number]
+
 /** Composer surfaces the restyle may cover, in settings order. */
 export const COMPOSER_SCOPE_OFF = 'off'
 export const COMPOSER_SCOPE_HERO = 'hero'
@@ -239,6 +251,7 @@ export const PREFS = {
   customCanvasLight: { type: 'color', default: '' },
   customCanvasDark: { type: 'color', default: '' },
   customCode: { type: 'color', default: '' },
+  inlineCodeColor: { type: 'choice', values: INLINE_CODE_COLORS, default: INLINE_CODE_COLOR_PALETTE },
   motion: { type: 'choice', values: MOTION_MODES, default: MOTION_SYSTEM },
   statusMotion: { type: 'choice', values: STATUS_MOTIONS, default: STATUS_MOTION_SWEEP },
   /** The two legacy words: `precise` is on and `simple` off. */
@@ -270,6 +283,7 @@ export const PREFS = {
   sodium: { type: 'choice', values: SODIUM_MODES, default: SODIUM_UNDECIDED },
   banLocale: { type: 'choice', values: BAN_LOCALES, default: BAN_LOCALE_EN },
   homeLayout: { type: 'choice', values: HOME_LAYOUTS, default: HOME_LAYOUT_STUDIO },
+  homeSessionScope: { type: 'choice', values: HOME_SESSION_SCOPES, default: HOME_SESSION_SCOPE_ACTIVE },
   homeRipple: { type: 'boolean', default: false },
   palette: { type: 'choice', values: PALETTES, default: PALETTE_CLAUDE },
   /** The background fill's opacity as a percentage, between BACKGROUND_OPACITY_MIN and BACKGROUND_OPACITY_MAX. */
@@ -313,6 +327,8 @@ export const PREFS = {
   headerBand: { type: 'boolean', default: true },
   /** The account popover's restart row; the desktop shell alone offers it. */
   restartButton: { type: 'boolean', default: true },
+  /** Whether the conversation offers its own session details rail (D94). */
+  sessionPanel: { type: 'boolean', default: true },
   /** The legacy choices all mean on except `off`. */
   chatAnimations: { type: 'boolean', default: true, legacy: { [CHAT_ANIMATIONS_OFF]: false, enhanced: true, redraw: true } },
   chatWait: { type: 'boolean', default: true },
