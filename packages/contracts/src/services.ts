@@ -9,6 +9,32 @@ export interface HostSnapshotSource<Snapshot> {
   subscribe(listener: () => void): () => void
 }
 
+/** The client's shared jobs controller, as the host's own job list calls it (D94). */
+export interface HostJobsService {
+  /** Human cancellation; the host checks the session owner and records the user's reason. */
+  kill(sessionId: string, jobId: string): Promise<{ ok: boolean }>
+}
+
+/** Parent-authorized cancellation of a continuable child's active turn (D94). */
+export interface HostSubagentsRemote {
+  interruptByParent(childSessionId: string, parentSessionId: string, mode: 'continuable'): Promise<{ ok: boolean }>
+}
+
+/** The Agent Teams remote: it saves one session's team selection and answers with the host's outcome. */
+export interface HostAgentTeamsRemote {
+  setEnabled(sessionId: string, enabled: boolean): Promise<{ ok: true } | { ok: false, error: { message: string } }>
+}
+
+/** The session's `agentTeam` projection: the saved selection. */
+export interface HostAgentTeamProjection {
+  enabled: boolean
+}
+
+/** The session's `modelSelection` projection: `lastUsed` stays null until the session records a model request. */
+export interface HostModelSelectionProjection {
+  lastUsed: unknown
+}
+
 /** The session list's own snapshot: every row's summary. */
 export interface HostSessionListSnapshot {
   /** `pending` until the host's list has answered; the readers wait for `ready`. */
@@ -112,11 +138,19 @@ export interface HostSlotOptions {
   label?(): string
 }
 
+/** The sidebar's pin list, as its registration's business face hands it out: the unpinned panel ids (held in memory until the host plugin reloads) and the one write. */
+export interface HostSidebarPins {
+  unpinned: HostSnapshotSource<readonly string[]>
+  setPinned(id: string, pinned: boolean): void
+}
+
 /** One registered slot entry: how it was declared, and the store it hands out. */
 interface HostSlotRegistration {
   /** A label is a string or a thunk the owner re-reads on every projection, so it follows the locale. */
   options: { id?: string, label?: string | (() => string), priority?: number }
   store?: { create(): HostSlotStore }
+  /** The registrant's business face; the sidebar's carries its pin list. */
+  inject?(): { setPinned?: unknown, hooks?: { entryPins?: unknown } }
 }
 
 /** One customizable panel, as the sidebar's More menu hands it to its rows; Plugins is never one. */
@@ -133,6 +167,8 @@ export interface HostPanelActionsProps {
   entries: readonly HostPanelActionEntry[]
   /** Open a panel by id; the sidebar does the selecting. */
   onOpen(id: string): void
+  /** Pin a panel to the sidebar (true) or unpin it (false); the sidebar's own pin list takes the change. */
+  onPinnedChange(id: string, pinned: boolean): void
   /** Close the More menu. */
   onDismiss(): void
 }

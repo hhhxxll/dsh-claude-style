@@ -3,7 +3,7 @@
  */
 import { observeMatches, subscribeMutations } from '@dsh-claude-style/engine/bus'
 import { cacheFirstMatch } from '@dsh-claude-style/engine/host'
-import { ROOT_SLOT_SELECTOR, SIDEBAR_HANDLE_SELECTOR, SIDEBAR_ROOT_SELECTOR } from '@dsh-claude-style/contracts/dom'
+import { ROOT_SLOT_SELECTOR, SIDEBAR_DRAWER_ATTRIBUTE, SIDEBAR_HANDLE_SELECTOR, SIDEBAR_ROOT_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { sidebarDefaultWidth } from './sidebar-width'
 import { subscribePrefs } from '../core/prefs'
 
@@ -171,6 +171,19 @@ export function installFrameColumns(vocabulary: FrameColumnsVocabulary) {
     const { property } = declaration
     const value = box.style.getPropertyValue(property)
     const seen = seenOn(box, property)
+    // A frame drawing the sidebar as a drawer is outside the three-track grid
+    // this rule converts: the sidebar's column is lifted out of the flow and
+    // placed over the page, so the tracks no longer describe the page the
+    // reader sees. The host's own declaration stands there, and a carried
+    // number is handed back rather than divided again. Only the columns stand
+    // on that grid; the caption strip's width keeps its own carry.
+    if (declaration === FRAME_COLUMNS && box.hasAttribute(SIDEBAR_DRAWER_ATTRIBUTE)) {
+      if (seen !== null) {
+        forgetOn(box, property)
+        box.style.setProperty(property, seen.from)
+      }
+      return
+    }
     if (value === '') {
       // The host took its declaration away — the sidebar drops its width once it
       // is collapsed — so the next number it writes is a fresh one, even when it
@@ -263,7 +276,10 @@ export function installFrameColumns(vocabulary: FrameColumnsVocabulary) {
           declarations,
           // The host's next grid/frame paint reads these declarations. A heavy
           // batch must not leave the unscaled value standing until a later task.
-          off: subscribeMutations(box, { attributes: true, attributeFilter: ['style'], beforePaint: true }, () => {
+          // The drawer mark arrives on the frame itself, and it decides whether
+          // the three tracks this rule converts are still the page's own
+          // geometry.
+          off: subscribeMutations(box, { attributes: true, attributeFilter: ['style', SIDEBAR_DRAWER_ATTRIBUTE], beforePaint: true }, () => {
             for (const declaration of heard.get(box)?.declarations ?? []) carry(box, declaration)
           }),
         })
