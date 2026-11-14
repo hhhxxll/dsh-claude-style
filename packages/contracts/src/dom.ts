@@ -354,8 +354,8 @@ export const HEADER_TITLE_ROW_SELECTOR = '[data-dsh-claude-part~="title-row"]'
 export const HEADER_TITLE_SELECTOR = '[data-dsh-claude-part~="header-title"]'
 /** Preset/chip seat beside the title; the band moves it into the caption row after the title. */
 export const HEADER_ACTIONS_SELECTOR = '[data-dsh-claude-part~="header-actions"]'
-/** The host's background-work chips in that seat: the jobs count (a trigger with no popup) and the subagent catalog (a tree popup), each drawn only while its work exists. */
-export const HEADER_ACTION_CHIPS_SELECTOR = '[data-dsh-claude-part~="header-actions"] button[aria-haspopup="tree"], [data-dsh-claude-part~="header-actions"] button[aria-expanded]:not([aria-haspopup])'
+/** The host's background-work chips in that seat: the jobs count (a trigger with no popup) and the subagent catalog, whose own root holds the trigger that opens it; a host that draws that catalog as a tree is still read. Each chip is drawn only while its work exists. */
+export const HEADER_ACTION_CHIPS_SELECTOR = '[data-dsh-claude-part~="header-actions"] [data-subagent-action], [data-dsh-claude-part~="header-actions"] button[aria-haspopup="tree"], [data-dsh-claude-part~="header-actions"] button[aria-expanded]:not([aria-haspopup])'
 /** The header's utilities cluster: the workspace opener, the overflow menu, the bottom-panel toggle. */
 export const HEADER_UTILITIES_SELECTOR = '[data-dsh-claude-part~="header-utilities"]'
 /** The corner seat beside the utilities, carrying the right-sidebar toggle. */
@@ -386,13 +386,14 @@ export const SKIN_CENTER_ATTRIBUTE = 'data-dsh-skin'
 /** The host's own light/dark flip, written on `<body>`. */
 export const DARK_THEME_ATTRIBUTE = 'data-ds-dark-theme'
 /** A sibling plugin's stylesheet in `<head>`, read to tell that plugin is on the page. */
-export const PEER_SHEET_SELECTOR = 'style[data-plugin-css="dsh-plugin-msg-nav/style.css"]'
+export const PEER_SHEET_SELECTOR = 'style[data-plugin-css="dsh-plugin-msg-nav/style.css"], style[data-plugin="dsh-plugin-msg-nav"][data-path="style.css"], style[data-plugin="dsh-plugin-msg-nav"][data-path$="/style.css"]'
 /** Every untagged stylesheet in `<head>`: the host's claim sweep would otherwise take a sibling's. */
 export const UNTAGGED_SHEET_SELECTOR = 'style:not([data-plugin])'
 /** Loader tags identify package and sheet path; sodium lookup depends on both (D78). */
 export const PLUGIN_SHEET_SELECTOR = 'style[data-plugin]'
 export const PLUGIN_SHEET_OWNER_ATTRIBUTE = 'data-plugin'
 export const PLUGIN_SHEET_PATH_ATTRIBUTE = 'data-plugin-css'
+export const PLUGIN_STYLE_PATH_ATTRIBUTE = 'data-path'
 
 /* ---------- a plugin's footer control ---------- */
 /** Plugin-owned footer naming lets the skin find update controls without hashed class names. */

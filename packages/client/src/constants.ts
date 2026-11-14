@@ -118,6 +118,7 @@ export const INTERFACE_FONT_SIZE_VAR = '--dsh-claude-interface-font-scale'
  * A stylesheet reads these where it would write a width media query, which reads the window unzoomed, so a zoomed page would keep its wide layout in a narrow page. */
 export const PAGE_UNDER_1000_ATTR = 'data-dsh-claude-page-under-1000'
 export const PAGE_UNDER_768_ATTR = 'data-dsh-claude-page-under-768'
+export const PAGE_UNDER_600_ATTR = 'data-dsh-claude-page-under-600'
 export const PAGE_UNDER_480_ATTR = 'data-dsh-claude-page-under-480'
 
 /** The background fill's opacity as a percentage, present only below 100 (shared/background-opacity.ts): the canvas fills read the property `projectBackgroundOpacity` writes through color-mix.
@@ -139,11 +140,14 @@ export const FOLLOW_HOLD_ATTR = 'data-dsh-claude-follow-hold'
 export const READER_HOLD_ATTR = 'data-dsh-claude-reader-hold'
 /** Present while the ported token reveal is installed (features/chat-reveal/): its step rules hang off it, and switching the feature off leaves the page with no trace of it. */
 export const CHAT_REVEAL_ATTR = 'data-dsh-claude-chat-reveal'
-/** The reveal's fade: how many alpha steps a character walks through, the faintest of them, the prefix of each step's highlight name and the custom property an element publishes its own colour to.
- * The engine registers one highlight per step; the build writes one `::highlight()` rule per step from the same four values (scripts/build/feature-sheets.mjs). */
+/** The reveal's fade: how many alpha steps a character walks through, the faintest of them, how the step table spends its alphas, the prefix of each step's highlight name and the custom property an element publishes its own colour to.
+ * The engine registers one highlight per step; the build writes one `::highlight()` rule per step from the same five values (scripts/build/feature-sheets.mjs). */
 export const CHAT_REVEAL_STEPS = 24
-/** The faintest step: a fifth faint, which still reads as text arriving in both themes. */
-export const CHAT_REVEAL_MIN_OPACITY = 0.2
+/** The faintest step: a character arrives unseen, so the fade is the arrival rather than a dim start a reader has to read through. */
+export const CHAT_REVEAL_MIN_OPACITY = 0
+/** How the step table spends its alphas over the fade's time: a step that has reached `t` of the fade holds `1 - (1 - t) ** CHAT_REVEAL_ALPHA_CURVE` of the character's colour.
+ * Above 1 the colour arrives fast and settles, which is the shape a character reads as arriving; at 1 every step moves the colour by as much as the one before it. */
+export const CHAT_REVEAL_ALPHA_CURVE = 2
 export const CHAT_REVEAL_HIGHLIGHT_PREFIX = 'dsh-claude-tok-'
 export const CHAT_REVEAL_COLOR_VAR = '--dsh-claude-run-color'
 /** On the real message row while the send bubble's stand-in is flying (features/chat-send/): the stylesheet hides that row, keeping its layout box so the stand-in can measure the destination from it every frame. */
@@ -155,9 +159,15 @@ export const MESSAGE_FOLD_ATTR = 'data-dsh-claude-message-fold'
 /** On a node the skin owns purely for its own bookkeeping — the caret motion's probe container and the caret it draws.
  * The shared scheduler ignores mutations against such a node (D40), so measuring or redrawing never wakes a pass that no feature needs. */
 export const QUIET_ATTR = 'data-dsh-claude-quiet'
-/** On a host element the stylesheet keys on, carrying the name of the part it plays (packages/engine/src/parts.ts). Every rule that used to match a fragment of a hashed host class name reads this attribute instead, so a match is exact.
- * A host upgrade that drops the element leaves the part unresolved rather than silently matching something else, and no other skin's class name can collide with these rules (D3). */
+/** The name a part is read by. A stylesheet writes `[data-dsh-claude-part~="name"]` and ships with that selector left open: the page finishes it with the host class names behind the part (packages/engine/src/part-classes.ts, D101), so no shipped rule reads this attribute.
+ * On a host element it carries the parts the marking pass names it by (packages/engine/src/parts.ts), which the browser half's own queries and the hold relations read (D3). */
 export const PART_ATTR = 'data-dsh-claude-part'
+/** On a host element a feature names itself, where the host's own class is no part of the region (features/composer names a docked card's row): the part it plays, which the finished sheet reads beside the part's classes (D101). */
+export const STAMPED_PART_ATTR = 'data-dsh-claude-stamped-part'
+/** The parts a feature stamps that way. */
+export const STAMPED_PARTS: readonly string[] = ['row']
+/** A class, id and tag no element carries (D101): what a written-out selector negates to stand at its list's weight, and the selector of a rule whose parts name no class on this page. */
+export const ABSENT_NAME = 'dsh-claude-absent'
 /** On a host element, naming the parts its own subtree holds (packages/engine/src/parts.ts, packages/engine/src/parts-table.ts). A rule that used to ask whether an element contains another (`A:has(B)`) reads this mark instead.
  * The marking pass already walks that subtree, so the answer costs one attribute read rather than a style pass over every candidate (D9); the values are the relation names declared in the parts table. */
 export const HOLDS_ATTR = 'data-dsh-claude-holds'
@@ -236,6 +246,9 @@ export {
   BRAND_MARK_PATH as BRAND_MARK_ROUTE,
   BRAND_PATH as BRAND_ROUTE,
   BRAND_WORDMARK_PATH as BRAND_WORDMARK_ROUTE,
+  BRANDING_ASSET_PATH as BRANDING_ASSET_ROUTE,
+  BRANDING_STATUS_PATH as BRANDING_STATUS_ROUTE,
+  APPEARANCE_OVERLAY_PATH as APPEARANCE_OVERLAY_ROUTE,
   FONT_FILES_PATH as FONT_FILES_ROUTE,
   HDSL_PATH as HDSL_ROUTE,
   HDSL_SKIN_PATH as HDSL_SKIN_ROUTE,

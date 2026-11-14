@@ -98,6 +98,7 @@ const readHeaderActions = (page) => page.evaluate(() => {
     exists: actions !== null,
     expanded: visible('[data-slot="conversation.session.header.actions"] button[aria-expanded]'),
     tree: visible('[data-slot="conversation.session.header.actions"] button[aria-haspopup="tree"]'),
+    catalog: visible('[data-slot="conversation.session.header.actions"] [data-subagent-action] button[aria-haspopup="dialog"]'),
   }
 })
 
@@ -226,16 +227,25 @@ export function sessionPanelScenario({ check }) {
       const { page } = context
       const notes = context.notes
       await page.waitForSelector('.dsh-claude-details', { timeout: 20000 })
-      const read = () => page.evaluate(() => {
+      // The rows carry the skin's own words, so the labels come from its copy:
+      // an English page draws "Output"/"Cost" where the Chinese one draws
+      // 输出/费用, and the figure after the label tells the total apart from
+      // "Output speed…".
+      const labels = { out: words('statsOutput'), cost: words('statsCost') }
+      const read = () => page.evaluate((labels) => {
         const rail = document.querySelector('.dsh-claude-details')
         if (rail === null) return null
         const rows = [...rail.querySelectorAll('.dsh-claude-panel-row, .dsh-claude-panel-stat')]
-        const pick = (pattern) => {
-          const row = rows.find(node => pattern.test(node.textContent ?? ''))
-          return row ? (row.textContent ?? '').replace(/\s+/g, ' ').trim() : null
+        const pick = (names, figure) => {
+          const textOf = (node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+          const row = rows.find(node => names.some(name => {
+            const text = textOf(node)
+            return text.startsWith(name) && figure.test(text.slice(name.length))
+          }))
+          return row ? textOf(row) : null
         }
-        return { out: pick(/^输出[\d,]/), cost: pick(/^费用/) }
-      })
+        return { out: pick(labels.out, /^[\d,]/), cost: pick(labels.cost, /^\s*\D*[\d¥$€]/) }
+      }, labels)
       const samples = []
       // A frame-paced count moves many times inside the panel's poll period, so
       // the readings are taken close enough together to tell the two apart.
@@ -320,6 +330,26 @@ export function sessionPanelScenario({ check }) {
           const section = [...document.querySelectorAll('.dsh-claude-details .dsh-claude-panel-section')].find((candidate) => /产出|Outputs/.test(candidate.querySelector('.dsh-claude-panel-heading')?.textContent ?? ''))
           return section === undefined ? null : [...section.querySelectorAll('.dsh-claude-panel-row.is-button')].filter((row) => row.checkVisibility()).length
         })
+      }
+      // A row's whole reading stands in the host's own bubble: an output row
+      // carries more than its line's words, so the bubble gives the full path
+      // on any hover (D94).
+      const outputRows = page.locator('.dsh-claude-details .dsh-claude-panel-section')
+        .filter({ hasText: /产出|Outputs/ }).first().locator('.dsh-claude-panel-row.is-button')
+      if (await outputRows.count() > 0) {
+        const firstOutput = outputRows.first()
+        const name = await firstOutput.locator('.dsh-claude-panel-title').innerText()
+        await firstOutput.hover()
+        await page.waitForTimeout(300)
+        const bubble = await page.evaluate(() => {
+          const element = document.querySelector('[role="tooltip"]')
+          if (element === null) return { text: null, shown: false }
+          const style = getComputedStyle(element)
+          return { text: element.textContent ?? '', shown: style.visibility === 'visible' && style.opacity !== '0' }
+        })
+        notes.tooltip = { name, ...bubble }
+        await page.mouse.move(0, 0)
+        await page.waitForTimeout(200)
       }
       // Settled commands share one disclosure; active commands stay above it.
       const groupFold = page.locator('.dsh-claude-details .dsh-claude-panel-finished-toggle').first()
@@ -592,6 +622,9 @@ export function sessionPanelScenario({ check }) {
           (notes.fold?.rows ?? 0) === 2 && /panel four\.md/.test(rail.outputs ?? '') && notes.fold?.more !== null,
           JSON.stringify(notes.fold ?? null)),
         check('the fold control shows the rest and puts them away again', notes.fold?.expanded === 4 && notes.fold?.collapsed === 2, JSON.stringify({ expanded: notes.fold?.expanded, collapsed: notes.fold?.collapsed })),
+        check('an output row gives its full path in the host\'s bubble on hover',
+          notes.tooltip?.shown === true && (notes.tooltip.text ?? '').endsWith(notes.tooltip.name ?? ''),
+          JSON.stringify(notes.tooltip ?? null)),
         check('Changes stays off the page without a change request', !anyOf(changesWords, (rail.headings ?? []).join('|')), JSON.stringify(rail.headings ?? null)),
         check('Processes is its own section and settled commands share a finished count',
           anyOf(processWords, (rail.headings ?? []).join('|')) && /panel-command-three/.test(rail.processes ?? '') && /3/.test(rail.finished ?? ''),
@@ -625,7 +658,7 @@ export function sessionPanelScenario({ check }) {
             notes.layout.rail.top >= notes.layout.header.bottom - 1,
           JSON.stringify({ column: notes.layout?.column ?? null, header: notes.layout?.header ?? null, rail: notes.layout?.rail ?? null })),
         check('the host header chips step aside while the rail stands',
-          notes.headerActions?.exists === false || (notes.headerActions.expanded === 0 && notes.headerActions.tree === 0),
+          notes.headerActions?.exists === false || (notes.headerActions.expanded === 0 && notes.headerActions.tree === 0 && notes.headerActions.catalog === 0),
           JSON.stringify(notes.headerActions ?? null)),
         check('a narrow frame puts the rail away and a wide one brings it back', notes.narrow === false && notes.wide === true, JSON.stringify({ narrow: notes.narrow, wide: notes.wide })),
         check('the header control shows the rail as pressed while it stands',

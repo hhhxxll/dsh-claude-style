@@ -215,9 +215,9 @@ export default {
     const step = 24 * 2
     const offsets = run.map(offsetsOf)
     const reachable = run.length > 0 ? (run[0].textHeight - run[0].slotHeight) : 0
-    check('a reasoning shorter than the cap stands in a window exactly as tall as the text, with nothing faded',
+    check('a reasoning shorter than the cap stands in a window exactly as tall as the text, its newest line rising through the bottom fade',
       grow.length === 4 &&
-        grow.slice(0, 2).every((frame) => frame.on === true && frame.capped === false && frame.offset === 0 && frame.mask === 'none' && frame.slotHeight === frame.textHeight && frame.textHeight < 400) &&
+        grow.slice(0, 2).every((frame) => frame.on === true && frame.capped === false && frame.offset === 0 && frame.mask.startsWith('linear-gradient') && frame.slotHeight === frame.textHeight && frame.textHeight < 400) &&
         grow.slice(2).every((frame) => frame.capped === true && frame.slotHeight === 400 && frame.mask.startsWith('linear-gradient') && frame.textHeight > 400) &&
         grow[3].textHeight > grow[0].textHeight,
       JSON.stringify(grow))
@@ -288,15 +288,15 @@ export default {
   'chat-reveal'(r) {
     basicChecks(r)
     const reveal = r.reveal || {}
-    const shipped = reveal.shipped || {}
+    const shipped = reveal.shipped || []
     const opening = reveal.opening || []
     const grown = reveal.grown || []
     const settled = reveal.settled || {}
     const off = reveal.off || {}
     const back = reveal.back || {}
     const reduced = reveal.reduced || {}
-    check('the fade ships off: a streaming container gets no step highlights and no mark until the choice is turned on',
-      shipped.total === 0 && shipped.mark === false, JSON.stringify(shipped))
+    check('the fade ships on: a streaming container carries the mark and its characters are registered as step highlights before the choice is touched',
+      shipped.some((frame) => frame.mark === true && frame.total > 0 && frame.steps > 0), JSON.stringify(shipped.slice(0, 4)))
     check('characters arriving in a streaming container are registered as step highlights from the faintest step',
       opening.some((frame) => frame.mark === true && frame.total > 0 && frame.steps > 0), JSON.stringify(opening.slice(0, 4)))
     check('more characters arriving join them', grown.some((frame) => frame.total > 0 && frame.steps >= 1), JSON.stringify(grown.slice(0, 4)))
