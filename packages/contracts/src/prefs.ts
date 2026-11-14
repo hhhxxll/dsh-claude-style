@@ -3,6 +3,7 @@
  * Browser types and host Config derive from this table; settings rows follow it too (D72).
  */
 import { OFFICIAL_MODEL_GROUP } from './services'
+import { PALETTE_SCHEME_CUSTOM, PALETTE_SCHEME_ENTRY_MAX, PALETTE_SCHEME_FOLLOW, PALETTE_SCHEME_ID_MAX, PALETTE_SCHEME_LIMIT, carryClassicInlineCode, carryCustomPalette, findPaletteScheme, normalizePaletteSchemes } from './palette-schemes'
 import { CURRENCIES, CURRENCY_CNY } from './prices'
 import { SOUND_LEVELS, SOUND_LEVEL_OFF } from './sound'
 
@@ -21,12 +22,25 @@ export const BRAND_DEEPSEEK = 'deepseek'
 export const BRAND_DEEPSEEK_LEGACY = 'off'
 export const BRANDS = [BRAND_CLAUDE, BRAND_DEEPSEEK] as const
 
-/** Palette card choice; `brand` follows the selected brand and stays independent of its artwork. */
-export const PALETTE_COLORING_BRAND = 'brand'
-export const PALETTE_COLORING_CUSTOM = 'custom'
-export const PALETTE_COLORINGS = [PALETTE_COLORING_BRAND, ...BRANDS, PALETTE_COLORING_CUSTOM] as const
+/**
+ * The built-in colour presets (D96), one id per colour card in
+ * packages/client/src/theme/tokens.json; the build fails when the two disagree.
+ */
+export const PALETTE_PRESETS = ['claude', 'deepseek', 'parchment', 'forest', 'dusk', 'rose'] as const
+export type PalettePreset = typeof PALETTE_PRESETS[number]
+/** The preset each brand paints while the selection follows the brand. */
+export const BRAND_DEFAULT_PRESETS = { [BRAND_CLAUDE]: 'claude', [BRAND_DEEPSEEK]: 'deepseek' } as const satisfies Record<typeof BRANDS[number], PalettePreset>
 
-/** Inline code follows the active card or restores Claude 0.19.7's warm ink. */
+/**
+ * The selected colour scheme (D96): `brand` follows the selected brand's default
+ * scheme and stays independent of its artwork; any other value is a preset's id
+ * or the id of one of the reader's schemes.
+ */
+export const PALETTE_COLORING_BRAND = PALETTE_SCHEME_FOLLOW
+/** The id the earlier single custom card carries over under. */
+export const PALETTE_COLORING_CUSTOM = PALETTE_SCHEME_CUSTOM
+
+/** The earlier inline-code choice: `classic` is read once into the Claude preset's code colour (palette-schemes.ts) and then left at `palette`. */
 export const INLINE_CODE_COLOR_PALETTE = 'palette'
 export const INLINE_CODE_COLOR_CLASSIC = 'classic'
 export const INLINE_CODE_COLORS = [INLINE_CODE_COLOR_PALETTE, INLINE_CODE_COLOR_CLASSIC] as const
@@ -251,13 +265,16 @@ export const PREFS = {
   /** Whether the sidebar draws its brand area; off collapses that area and leaves the sidebar toggle in place. */
   sidebarBrand: { type: 'boolean', default: true },
   brandAccent: { type: 'color', default: '' },
-  /** One brand's card, `brand` to follow the theme style, or the reader's four. */
-  paletteColors: { type: 'choice', values: PALETTE_COLORINGS, default: PALETTE_COLORING_BRAND },
-  /** The reader's four colours, empty until picked; each falls back to the card's own. */
+  /** The selected scheme's id, or `brand` to follow the theme style; an id no scheme carries reads as `brand`. */
+  paletteColors: { type: 'text', default: PALETTE_COLORING_BRAND, max: PALETTE_SCHEME_ID_MAX },
+  /** The schemes' records (palette-schemes.ts): the reader's own and the presets' overrides. */
+  paletteSchemes: { type: 'list', default: [], max: PALETTE_SCHEME_LIMIT, entryMax: PALETTE_SCHEME_ENTRY_MAX, drop: [] },
+  /** The earlier single custom card's four colours; read once into the scheme `custom` and then left empty. */
   customAccent: { type: 'color', default: '' },
   customCanvasLight: { type: 'color', default: '' },
   customCanvasDark: { type: 'color', default: '' },
   customCode: { type: 'color', default: '' },
+  /** Read once and left at the default: the choice now lives in the Claude preset's override record. */
   inlineCodeColor: { type: 'choice', values: INLINE_CODE_COLORS, default: INLINE_CODE_COLOR_PALETTE },
   motion: { type: 'choice', values: MOTION_MODES, default: MOTION_SYSTEM },
   statusMotion: { type: 'choice', values: STATUS_MOTIONS, default: STATUS_MOTION_SWEEP },
@@ -308,6 +325,13 @@ export const PREFS = {
   /** Whether the percentage stands beside that face. */
   contextNumbers: { type: 'boolean', default: true },
   statsFooterAlign: { type: 'choice', values: STATS_FOOTER_ALIGNS, default: 'center' },
+  /** Compact-footer figures; speed and TTFT join the existing figures only when asked for. */
+  statsFooterSpeed: { type: 'boolean', default: false },
+  statsFooterTtft: { type: 'boolean', default: false },
+  statsFooterCache: { type: 'boolean', default: true },
+  statsFooterCost: { type: 'boolean', default: true },
+  statsFooterTotal: { type: 'boolean', default: true },
+  statsFooterContext: { type: 'boolean', default: true },
   /** Which official price table the session's cost follows, or off for no figure at all. */
   billingCurrency: { type: 'choice', values: BILLING_CHOICES, default: CURRENCY_CNY },
   /** Custom `model|input|cacheRead|output` rows per million tokens; blank buckets inherit official rates. */
@@ -386,7 +410,8 @@ function clampPref(spec: PrefSpec, raw: unknown): unknown {
   switch (spec.type) {
     case 'boolean': return typeof raw === 'boolean' ? raw : spec.default
     case 'choice': return typeof raw === 'string' && spec.values.includes(raw) ? raw : spec.default
-    case 'text': return typeof raw === 'string' ? raw.trim().slice(0, spec.max) : spec.default
+    // The second trim keeps a cut that lands after a run of spaces from leaving them at the end.
+    case 'text': return typeof raw === 'string' ? raw.trim().slice(0, spec.max).trim() : spec.default
     case 'color': return typeof raw === 'string' && COLOR_RE.test(raw) ? raw.toLowerCase() : spec.default
     case 'list': {
       if (!Array.isArray(raw)) return spec.default
@@ -413,5 +438,40 @@ export function clampPrefs(value: unknown): Prefs {
     out.paletteColors = PALETTE_COLORING_CUSTOM
     out.brandAccent = ''
   }
+  carryPaletteSchemes(out)
   return out as unknown as Prefs
+}
+
+/**
+ * The scheme records and the selection, read as one (D96): records that cannot
+ * be read are left out, the earlier custom card is carried in as the scheme
+ * `custom` and its four fields are left empty, and a selection that names no
+ * scheme reads as following the brand. Each thing left out is reported, since
+ * the reader's stored choice no longer reads as it was written (D12).
+ */
+function carryPaletteSchemes(out: Record<string, unknown>) {
+  const presets: readonly string[] = PALETTE_PRESETS
+  const { entries, problems } = normalizePaletteSchemes(out.paletteSchemes as string[], presets)
+  const carried = carryCustomPalette(entries, {
+    accent: out.customAccent as string,
+    canvasLight: out.customCanvasLight as string,
+    canvasDark: out.customCanvasDark as string,
+    code: out.customCode as string,
+  }, BRAND_DEFAULT_PRESETS[out.brand as typeof BRANDS[number]], out.paletteColors === PALETTE_COLORING_CUSTOM, presets)
+  out.customAccent = ''
+  out.customCanvasLight = ''
+  out.customCanvasDark = ''
+  out.customCode = ''
+  let records = carried
+  if (out.inlineCodeColor === INLINE_CODE_COLOR_CLASSIC) {
+    records = carryClassicInlineCode(records, 'claude', presets)
+    out.inlineCodeColor = INLINE_CODE_COLOR_PALETTE
+  }
+  out.paletteSchemes = records.slice(0, PALETTE_SCHEME_LIMIT)
+  const selected = out.paletteColors as string
+  if (selected !== PALETTE_COLORING_BRAND && !presets.includes(selected) && findPaletteScheme(records, selected, presets) === undefined) {
+    problems.push(`the selected palette scheme "${selected}" is not among the records; following the brand`)
+    out.paletteColors = PALETTE_COLORING_BRAND
+  }
+  for (const problem of problems) console.error(`dsh-claude-style: ${problem}`)
 }

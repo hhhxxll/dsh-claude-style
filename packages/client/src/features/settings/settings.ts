@@ -6,7 +6,8 @@ import { createHostAccountMenu } from '../account/host-menu'
 import { adoptSettingsForm, motionReduced, readPrefs, savePrefs, subscribePrefs } from '../../core/prefs'
 import { cacheFirstMatch, hostSlots } from '@dsh-claude-style/engine/host'
 import { motionMs } from '../../shared/motion'
-import { ClaudeStyleSegmentGroup, createSettingsControls, tabRows } from './settings-controls'
+import { subscribeWebfontPresence } from '../../shared/webfonts'
+import { ClaudeStyleSegmentGroup, createSettingsControls, headerAside, tabRows } from './settings-controls'
 import { createSettingsAppearanceTab } from './settings-tab-appearance'
 import { createSettingsGeneralTab } from './settings-tab-general'
 import { createSettingsMainWindowTab } from './settings-tab-main-window'
@@ -18,6 +19,7 @@ import type { Prefs } from '../../constants'
 import type { SettingsTabId } from '../../core/feature'
 import type { HostContext } from '@dsh-claude-style/engine/host'
 import type { HostSlotsService } from '@dsh-claude-style/contracts/services'
+import { closePaletteManager } from './palette-manager'
 import type { FeatureUi } from '../../core/feature'
 import type manifest from './settings.manifest'
 import type { SettingsTab, SettingsView } from './settings-controls'
@@ -228,9 +230,15 @@ export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
     const unsubscribeCopy = onModelCopyLoaded(() => {
       if (alive) setPrefs(p => Object.assign({}, p))
     })
+    // The page measures which faces it can draw once its fonts settle, after this
+    // page may already be up; the typeface row reports the ones it cannot (D75).
+    const unsubscribeFonts = subscribeWebfontPresence(() => {
+      if (alive) setPrefs(p => Object.assign({}, p))
+    })
     return () => {
       alive = false
       unsubscribe()
+      unsubscribeFonts()
       if (unsubscribeCopy) unsubscribeCopy()
       if (usernameTimer.current) clearTimeout(usernameTimer.current)
     }
@@ -319,6 +327,7 @@ export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
     prefs,
     write,
     controls: SETTINGS_CONTROLS,
+    aside: parent => headerAside(parent, view),
     quickTrigger,
     quickProviderApi: () => quickProviderHandle === null ? null : quickProviderHandle(),
     username: {
@@ -514,6 +523,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   })
   return () => {
     stopThemeFlip()
+    closePaletteManager()
     hostSettings.stopSettingsDrive()
     if (ui && ui.settingsNav) {
       delete ui.settingsNav

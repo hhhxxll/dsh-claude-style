@@ -34,6 +34,9 @@ export const CUSTOM_WORD_IMAGE = 'image'
 export const CUSTOM_WORD_TEXT = 'text'
 export const CUSTOM_TINT_ATTR = 'data-dsh-claude-custom-tint'
 export const CUSTOM_PALETTE_ATTR = 'data-dsh-claude-custom-palette'
+/** How the selected scheme draws a dark contour (`highlight` or `surface`, D96); the custom palette's blocks stand under it. */
+export const CUSTOM_EDGES_ATTR = 'data-dsh-claude-custom-edges'
+export { PALETTE_EDGES } from '@dsh-claude-style/contracts/palette-schemes'
 export const BRAND_INK_ATTR = 'data-dsh-claude-brand-ink'
 
 /** The document attribute the resolved animation answer rides. */
@@ -67,8 +70,6 @@ export const PALETTE_ATTR = 'data-dsh-claude-palette'
 /** The colour card the page paints, resolved from `paletteColors` (D30): a palette card id. Following the brand and the reader's four resolve to the brand's card, so those tokens stand and the custom blocks layer over them.
  * A picked card stands on its own whatever the brand mark is. */
 export const PALETTE_CARD_ATTR = 'data-dsh-claude-palette-card'
-/** The independent inline-code choice; the attribute is present only for classic outside the custom card. */
-export const INLINE_CODE_COLOR_ATTR = 'data-dsh-claude-inline-code-color'
 export const TYPEFACE_ATTR = 'data-dsh-claude-typeface'
 export const MASCOT_ATTR = 'data-dsh-claude-mascot'
 export const SEARCH_STYLE_ATTR = 'data-dsh-claude-search-style'
@@ -229,7 +230,7 @@ export const HOME_LAYOUT_ATTR = 'data-dsh-claude-home-layout'
 export const HOME_HERO_ATTR = 'data-dsh-claude-home-hero'
 /** The heat grid's ramp: how much of the heat ink each level paints, in percent, faintest first. Its length is the number of levels a day's tokens are bucketed into (features/home/data.ts); the build writes one rule per level from it (scripts/build/feature-sheets.mjs).
  * Not even steps: the low levels stay apart from each other and from the empty cell. */
-export const HOME_HEAT_RAMP = [16, 40, 64, 84, 100] as const
+export const HOME_HEAT_RAMP = [8, 28, 52, 76, 100] as const
 /** The host half's private routes, under this half's own names; the paths are the shared contract (packages/contracts/src/routes.ts, D73), declared once for both halves. */
 export {
   BRAND_MARK_PATH as BRAND_MARK_ROUTE,

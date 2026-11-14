@@ -284,6 +284,9 @@
       ],
       "连续往返切回后页面的节点数不再增长": [
         0
+      ],
+      "流式期间快速往返后仍显示原会话且控制台没有异常": [
+        0
       ]
     },
     "packages/testing/scenarios/message-actions.mjs": {
@@ -449,6 +452,9 @@
       "the context section arrives with the turn": [
         2
       ],
+      "the first frame states the occupancy and leaves only the breakdown to arrive": [
+        1
+      ],
       "the figures sections start folded with a reading and every other section starts open": [
         2
       ],
@@ -459,6 +465,9 @@
       "the session stats and the token usage carry their figures": [
         8
       ],
+      "the figures count to each reading instead of landing on it": [
+        150
+      ],
       "Outputs lists the files the turn wrote and folds past its second row": [
         0,
         2
@@ -467,12 +476,11 @@
         2,
         4
       ],
-      "Background tasks lists the commands and files them under their kind": [
+      "the finished disclosure reveals command history and folds it independently": [
         0,
-        1,
-        2
+        3
       ],
-      "a finished command carries no status word and keeps its clock": [
+      "a finished command keeps a separate clock and its foreground provenance": [
         2
       ],
       "the view switch stands on the title's own line, clear of the title and the utilities": [
@@ -493,12 +501,6 @@
         1,
         2,
         320
-      ],
-      "the host right panel takes the side and the rail keeps away": [
-        0
-      ],
-      "the details control closes the host right panel before the rail stands": [
-        0
       ],
       "an output opens its file in the host preview without another browser tab": [
         0
@@ -883,7 +885,9 @@
       ],
       "a burst is slid from the stretch a slide carries instead of jumping whole": [
         0,
-        1
+        1,
+        9,
+        10
       ],
       "a run of small growths leaves the sliding column no further off the pin than the growth just taken": [
         1,
@@ -1067,7 +1071,7 @@
         1,
         4
       ],
-      "the box takes its new width in one move, so the clock slides with it instead of jumping": [
+      "the box travels to its new width over several frames, so the clock slides with it instead of jumping": [
         2,
         3,
         4
@@ -1176,9 +1180,9 @@
       ]
     },
     "packages/testing/smoke/cases/settings.mjs": {
-      "the three colour cards are all buttons: the card the page paints is pressed, the others stand ready, and the trio carries the brand cards and the reader's own": [
+      "every colour card is a button, the card the page paints is pressed and the others stand ready: the presets always, the reader schemes after them once stored": [
         0,
-        3
+        1
       ],
       "following the brand presses the brand's card with no reset to offer; a picked card paints its own colours while the mark stays, and offers the way back": [
         0

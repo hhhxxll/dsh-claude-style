@@ -24,11 +24,17 @@ function shift(colour, dl, m) {
   return formatHex({ mode: 'oklch', l: clamp(base.l + dl, 0, 1), c: base.c * m, h: base.h ?? 0 })
 }
 
+/** A card's link colour for one scheme: the one it names, or its accent moved along its lightness. */
+export function cardLink(card, scheme) {
+  return card.link?.[scheme] ?? shift(card.accent, scheme === 'light' ? -0.06 : 0.15, 1)
+}
+
 /** The colour a seed names for one card and scheme: a card's own seed, or a tone already resolved above. */
 function seedColour(card, seed, scheme, resolved) {
   if (seed === 'canvas') return card.canvas[scheme]
+  if (seed === 'text') return card.text[scheme]
   if (seed === 'accent') return card.accent
-  if (seed === 'link') return card.link?.[scheme] ?? shift(card.accent, scheme === 'light' ? -0.06 : 0.15, 1)
+  if (seed === 'link') return cardLink(card, scheme)
   const tone = resolved.get(seed)
   if (tone === undefined) throw new Error(`build: a tone reads ${seed} before it is resolved`)
   return tone
@@ -69,8 +75,9 @@ function tokenValue(spec, card, scheme, tones) {
   if (spec.tone !== undefined) return tones.get(tokenTone(spec, card))
   if (spec.card === 'logoInk') return card.logoInk === 'ink' ? tones.get('ink') : card.accent
   if (spec.card === 'code') return card.code[scheme]
-  if (spec.card === 'sidebar') return card.sidebar?.[scheme]
-  if (spec.card === 'bubble') return card.bubble?.[scheme]
+  // A card that names neither takes the steps of its canvas a reader's scheme takes (customPaletteBlocks).
+  if (spec.card === 'sidebar') return card.sidebar?.[scheme] ?? tones.get('sidebar')
+  if (spec.card === 'bubble') return card.bubble?.[scheme] ?? tones.get(card.edges === 'surface' && scheme === 'dark' ? 'bubble-flat' : 'bubble')
   throw new Error('build: a palette token names no colour source')
 }
 
@@ -115,7 +122,7 @@ export function loadTokens(srcDir) {
       const hue = tone[scheme]?.hue
       if (seed === undefined) continue
       for (const name of [seed, hue]) {
-        if (name === undefined || ['canvas', 'accent', 'link', 'code'].includes(name) || tones.has(name)) continue
+        if (name === undefined || ['canvas', 'text', 'accent', 'link', 'code'].includes(name) || tones.has(name)) continue
         throw new Error(`build: packages/client/src/${TOKEN_SHEET} has the tone ${tone.id} read ${name}, which is neither a card seed nor a tone above it`)
       }
     }
@@ -172,21 +179,25 @@ function relativeColour(seed, step) {
 }
 
 /**
- * The reader's own palette, resolved in the page as relative colours over the four
- * seeds the brand layer writes on <body>; the link family follows the custom accent.
+ * A scheme's own palette (a reader's scheme, D97), resolved in the page as relative
+ * colours over the seeds the brand layer writes on <body>. A link seed the scheme
+ * does not carry follows its accent. The blocks stand under the scheme's contour
+ * drawing, which the scheme owns, whichever brand the page shows.
  */
 function customPaletteBlocks(doc, gates) {
   const blocks = []
-  for (const card of doc.palette.cards) {
+  for (const edges of gates.customEdges.values) {
     for (const scheme of SCHEMES) {
-      const custom = `[data-dsh-claude-brand="${card.id}"][data-dsh-claude-custom-palette]`
+      const custom = `[data-dsh-claude-custom-palette]${gateOf(gates.customEdges, edges)}`
+      const accentLink = scheme === 'light'
+        ? 'oklch(from var(--dsh-claude-custom-accent) calc(l - 0.06) c h)'
+        : 'oklch(from var(--dsh-claude-custom-accent) calc(l + 0.15) c h)'
       const seeds = {
         canvas: `var(--dsh-claude-custom-canvas-${scheme})`,
+        text: `var(--dsh-claude-custom-text-${scheme})`,
         accent: 'var(--dsh-claude-custom-accent)',
         code: `var(--dsh-claude-custom-code-${scheme})`,
-        link: scheme === 'light'
-          ? 'oklch(from var(--dsh-claude-custom-accent) calc(l - 0.06) c h)'
-          : 'oklch(from var(--dsh-claude-custom-accent) calc(l + 0.15) c h)',
+        link: `var(--dsh-claude-custom-link-${scheme}, ${accentLink})`,
       }
       const declarations = []
       for (const tone of doc.palette.tones) {
@@ -204,14 +215,14 @@ function customPaletteBlocks(doc, gates) {
         // The brand art's ink belongs to the brand, not to the colour card.
         if (spec.card === 'logoInk') continue
         let value
-        if (spec.tone !== undefined) value = `var(--dsh-tone-${card.edges === 'surface' && spec.flat !== undefined && scheme === 'dark' ? spec.flat : spec.tone})`
+        if (spec.tone !== undefined) value = `var(--dsh-tone-${edges === 'surface' && spec.flat !== undefined && scheme === 'dark' ? spec.flat : spec.tone})`
         else if (spec.literal !== undefined) value = spec.literal[scheme]
         else if (spec.alias !== undefined) value = `var(${spec.alias})`
         else if (spec.card === 'code') value = `var(--dsh-claude-custom-code-${scheme})`
-        // The reader's canvas carries its own sidebar step, like the cards'.
-        else if (spec.card === 'sidebar') value = 'var(--dsh-tone-sidebar)'
-        // The bubble follows the reader's canvas; a card with flat contours reads its dark rung.
-        else if (spec.card === 'bubble') value = `var(--dsh-tone-${card.edges === 'surface' && scheme === 'dark' ? 'bubble-flat' : 'bubble'})`
+        // The scheme's canvas carries its own sidebar step; a preset's override keeps the preset's hand-tuned colour while its background stands.
+        else if (spec.card === 'sidebar') value = `var(--dsh-claude-custom-sidebar-${scheme}, var(--dsh-tone-sidebar))`
+        // The bubble follows the scheme's canvas, a hand-tuned colour aside; contours drawn as surfaces read the dark rung.
+        else if (spec.card === 'bubble') value = `var(--dsh-claude-custom-bubble-${scheme}, var(--dsh-tone-${edges === 'surface' && scheme === 'dark' ? 'bubble-flat' : 'bubble'}))`
         else throw new Error('build: a palette token names no colour source')
         declarations.push([spec.token, value])
       }
@@ -260,10 +271,11 @@ export function tokenSheet(doc, gates, images) {
       blocks.push(tokenBlock(`${gated(card.id)}${schemeOf(scheme)}`, paletteTokens(changed)))
     }
   }
-  for (const card of doc.palette.cards) {
+  // One block per brand, from the card that brand defaults to; a card no brand defaults to draws no brand art.
+  for (const [brand, preset] of Object.entries(gates.brand.defaults)) {
     for (const scheme of SCHEMES) {
-      blocks.push(tokenBlock(`${palette}${gate(gates.brand, card.id)}${schemeOf(scheme)}`, [
-        ['--dsh-claude-logo-ink', values.get(card.id).get(scheme).get('--dsh-claude-logo-ink')],
+      blocks.push(tokenBlock(`${palette}${gate(gates.brand, brand)}${schemeOf(scheme)}`, [
+        ['--dsh-claude-logo-ink', values.get(preset).get(scheme).get('--dsh-claude-logo-ink')],
       ]))
     }
   }
@@ -319,6 +331,8 @@ function tokenTable(doc) {
     tableCell(card.accent),
     tableCell(card.canvas.light),
     tableCell(card.canvas.dark),
+    tableCell(card.text.light),
+    tableCell(card.text.dark),
     cell(card.sidebar?.light),
     cell(card.sidebar?.dark),
     cell(card.bubble?.light),
@@ -343,8 +357,8 @@ function tokenTable(doc) {
   })
   const tokenHeader = ['Token', 'Tone', ...schemeHeader, 'Host alias', 'Use']
   return [
-    row(['Card', 'Accent', 'Canvas light', 'Canvas dark', 'Sidebar light', 'Sidebar dark', 'Bubble light', 'Bubble dark', 'Link light', 'Link dark', 'Edges', 'Logo ink', 'Code light', 'Code dark']),
-    row(['---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---']),
+    row(['Card', 'Accent', 'Canvas light', 'Canvas dark', 'Text light', 'Text dark', 'Sidebar light', 'Sidebar dark', 'Bubble light', 'Bubble dark', 'Link light', 'Link dark', 'Edges', 'Logo ink', 'Code light', 'Code dark']),
+    row(['---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---', '---']),
     ...cardRows,
     '',
     row(['Tone', 'Seed', 'Light', 'Dark']),

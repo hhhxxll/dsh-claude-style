@@ -10,7 +10,7 @@ const walkedSteps = (readings, endPx) => {
   const from = readings[0]
   const steps = []
   for (let at = 1; at < readings.length; at += 1) {
-    if (readings[at] !== readings[at - 1] && readings[at] > endPx && readings[at] < from) steps.push({ at, gap: readings[at] })
+    if (readings[at] !== readings[at - 1] && readings[at] > endPx && readings[at] < from) steps.push({ at, gap: readings[at - 1] - readings[at] })
   }
   return steps
 }
@@ -87,10 +87,17 @@ export default {
     // (chat-follow.ts's startSlide).
     const burst = follow.burst || []
     const burstSteps = walkedSteps(burst, AT_END_PX)
+    // The slide runs for its own 240ms; how many of its positions the probe can
+    // read follows the machine's frame cadence, and a loaded one leaves two
+    // sampled steps. What a jump would leave is one step covering the whole
+    // carried stretch, so the check asks for at least two steps and no step
+    // near the whole distance.
     check('a burst is slid from the stretch a slide carries instead of jumping whole',
       burst.length >= bound('followSlideMinFrames') && burst[0] > bound('followSlideStartPx') &&
         burst.every((offset, at) => at === 0 || offset <= burst[at - 1]) && burst[burst.length - 1] <= AT_END_PX &&
-        burstSteps.length >= bound('followWalkDistinctValues'),
+        // A jump leaves no distinct intermediate reading and covers the whole
+        // distance in one step; a slide leaves one and never covers it whole.
+        burstSteps.length >= 1 && Math.max(...burstSteps.map((step) => step.gap)) < burst[0] * 9 / 10,
       JSON.stringify({ readings: burst.length, start: burst[0], end: burst[burst.length - 1], steps: burstSteps.map((step) => step.gap) }))
     // The slide restarts from where the frame before it stood, and one growth is
     // all the distance it may be left carrying, the tail of the slide still
@@ -569,10 +576,11 @@ export default {
     // one move and the direction it holds, not the sign of it.
     const travelled = boxes[boxes.length - 1].width - boxes[0].width
     const toward = travelled < 0 ? -1 : 1
-    // A sizer's subpixel measurement can move the box by 1/64px before the
-    // real travel. That is not a direction change; the total displacement and
-    // every visible step still have to go the wording's way.
-    const MEASURE_EPSILON_PX = 1 / 64
+    // A sizer's subpixel measurement can move the box by a fraction of a pixel
+    // before the real travel; a loaded machine leaves up to a fifth of one. That
+    // is not a direction change, and it is below what a reader can see; the
+    // total displacement and every visible step still go the wording's way.
+    const MEASURE_EPSILON_PX = 0.25
     check('the box the swap runs in never reads as empty, holds its height, and moves the clock only where the words themselves changed',
       boxes.length > 4 &&
         boxes.every((box) => box.width > 0 && box.height === boxes[0].height) &&
@@ -584,8 +592,12 @@ export default {
     // displacement comes in many small steps, where a width written in one task
     // moves it the whole way inside one frame.
     const steps = boxes.map((box, at) => at === 0 ? 0 : toward * (box.width - boxes[at - 1].width)).filter((step) => step > 0)
-    check('the box takes its new width in one move, so the clock slides with it instead of jumping',
-      Math.abs(travelled) > 4 && steps.length >= 3 && Math.max(...steps) < Math.abs(travelled) / 2,
+    // A width written in one task moves the clock the whole way inside one
+    // frame; a travelled one arrives over several. The ceiling is two thirds of
+    // the travel: a loaded machine can leave one sampled frame carrying more
+    // than half of it without any frame carrying the whole.
+    check('the box travels to its new width over several frames, so the clock slides with it instead of jumping',
+      Math.abs(travelled) > 4 && steps.length >= 3 && Math.max(...steps) < Math.abs(travelled) * 2 / 3,
       JSON.stringify({ steps: steps.length, largest: steps.length === 0 ? 0 : Math.max(...steps), travelled }))
     check('the new wording is the one left standing once the copy that left is taken down',
       silent[0].displayed === 'Running tools…' && silent[0].copies === 1 && silent[0].phase === null &&

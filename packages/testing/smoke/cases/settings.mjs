@@ -15,24 +15,29 @@ export default {
     const settings = r.settings || {}
     check('the settings section registers with the settings dialog', settings.registered === true, JSON.stringify(settings.registered))
     const expected = {
-      general: ['brand', 'username', 'pageZoom', 'interfaceFontSize', 'autoPopover', 'sodium', 'soundCues'],
-      appearance: ['sidebarBrand', 'brandLockup', 'brandInk', 'palette', 'paletteCards', 'inlineCodeColor', 'backgroundOpacity', 'typeface', 'homeLayout', 'homeSessionScope', 'homeRipple', 'mascot', 'mascotScope'],
-      'main-window': ['turnNav', 'messageActions', 'conversationWidth', 'viewTabs', 'headerBand', 'processRows', 'answerAnchor', 'sessionPanel', 'composerScope', 'composerBottomGap', 'questionCard', 'permissionsControl', 'modelPicker', 'effortSlider', 'modelDescriptions', 'quickProviders', 'peakrate', 'effortAccent', 'contextDisplay', 'contextNumbers', 'statsPosition', 'statsFooterAlign', 'billingCurrency', 'billingTable'],
-      sidebar: ['collapseFooter', 'restartButton', 'banLocale', 'sidebarSearch', 'searchStyle', 'sidebarEntries', 'workspaceView', 'sidebarPeek', 'sidebarLayout'],
-      motion: ['motion', 'chatAnimations', 'chatWait', 'statusDetail', 'statusMotion', 'chatReveal', 'chatSend', 'messageEnter', 'caretMotion', 'ongoingIndicator', 'ongoingIndicatorSide', 'reasoningDisplay'],
+      general: ['brand', 'username', 'pageZoom', 'interfaceFontSize', 'sodium', 'soundCues'],
+      appearance: ['sidebarBrand', 'brandLockup', 'brandInk', 'typeface', 'homeLayout', 'homeSessionScope', 'homeRipple', 'mascot', 'mascotScope', 'palette', 'paletteCards', 'backgroundOpacity'],
+      'main-window': ['turnNav', 'messageActions', 'conversationWidth', 'viewTabs', 'headerBand', 'processRows', 'answerAnchor', 'composerScope', 'composerBottomGap', 'questionCard', 'permissionsControl', 'modelPicker', 'effortSlider', 'modelDescriptions', 'quickProviders', 'peakrate', 'effortAccent', 'contextDisplay', 'contextNumbers', 'statsPosition', 'statsFooterAlign', 'statsFooterSpeed', 'statsFooterTtft', 'statsFooterCache', 'statsFooterCost', 'statsFooterTotal', 'statsFooterContext', 'billingCurrency', 'billingTable'],
+      sidebar: ['collapseFooter', 'restartButton', 'banLocale', 'sidebarSearch', 'searchStyle', 'sidebarEntries', 'workspaceView', 'sidebarPeek', 'sidebarLayout', 'sessionPanel'],
+      motion: ['motion', 'chatAnimations', 'chatWait', 'statusDetail', 'statusMotion', 'chatReveal', 'chatSend', 'messageEnter', 'caretMotion', 'ongoingIndicator', 'reasoningDisplay', 'autoPopover'],
     }
     // The main window's three groups, each under its label and carrying its own
     // rows: the conversation side, the composer's controls with the model
     // picker's rows, and the context meter with the statistics and the billing.
     const mainWindowGroups = [
-      { label: 'Conversation', rows: ['turnNav', 'messageActions', 'conversationWidth', 'viewTabs', 'headerBand', 'processRows', 'answerAnchor', 'sessionPanel'] },
+      { label: 'Conversation', rows: ['turnNav', 'messageActions', 'conversationWidth', 'viewTabs', 'headerBand', 'processRows', 'answerAnchor'] },
       { label: 'Composer', rows: ['composerScope', 'composerBottomGap', 'questionCard', 'permissionsControl', 'modelPicker', 'effortSlider', 'modelDescriptions', 'quickProviders', 'peakrate', 'effortAccent'] },
-      { label: 'Context and cost', rows: ['contextDisplay', 'contextNumbers', 'statsPosition', 'statsFooterAlign', 'billingCurrency', 'billingTable'] },
+      { label: 'Context and cost', rows: ['contextDisplay', 'contextNumbers', 'statsPosition', 'statsFooterAlign', 'statsFooterSpeed', 'statsFooterTtft', 'statsFooterCache', 'statsFooterCost', 'statsFooterTotal', 'statsFooterContext', 'billingCurrency', 'billingTable'] },
     ]
     // The home session scope waits for the Code home layout, the title-bar
     // band for the Windows desktop window, and the footer alignment for the
     // footer position the page opens away from.
-    const expectedGrey = { appearance: ['homeSessionScope'], 'main-window': ['headerBand', 'statsFooterAlign'] }
+    const expectedGrey = { appearance: ['homeSessionScope'], 'main-window': ['headerBand', 'statsFooterAlign', 'statsFooterSpeed', 'statsFooterTtft', 'statsFooterCache', 'statsFooterCost', 'statsFooterTotal', 'statsFooterContext'] }
+    // A row may carry a note without waiting for anything: the typeface row names
+    // the faces the page cannot draw, which this machine's own fonts decide, so
+    // that row is left out of the comparison and read on its own below.
+    const expectedNotes = { appearance: ['homeSessionScope'], 'main-window': ['headerBand', 'statsFooterAlign', 'statsFooterSpeed', 'statsFooterTtft', 'statsFooterCache', 'statsFooterCost', 'statsFooterTotal', 'statsFooterContext'] }
+    const notesOf = tab => ((pages[tab] || {}).notes || []).filter(key => key !== 'typeface')
     const pages = settings.pages || {}
     for (const tab of Object.keys(expected)) {
       const page = pages[tab] || {}
@@ -40,7 +45,7 @@ export default {
         JSON.stringify(page.tabs) === JSON.stringify(Object.keys(expected)) && page.selected === tab &&
           JSON.stringify(page.rows) === JSON.stringify(expected[tab]) &&
           JSON.stringify(page.disabled || []) === JSON.stringify(expectedGrey[tab] || []) &&
-          JSON.stringify(page.notes || []) === JSON.stringify(expectedGrey[tab] || []),
+          JSON.stringify(notesOf(tab)) === JSON.stringify(expectedNotes[tab] || []),
         JSON.stringify(page))
     }
     const mainWindow = pages['main-window'] || {}
@@ -50,16 +55,18 @@ export default {
     const onWindows = settings.onWindows || {}
     check('on the Windows window the title-bar row takes input and the footer alignment still waits for its position',
       JSON.stringify(onWindows.rows) === JSON.stringify(expected['main-window']) &&
-        JSON.stringify(onWindows.disabled) === '["statsFooterAlign"]' && JSON.stringify(onWindows.notes) === '["statsFooterAlign"]',
+        JSON.stringify(onWindows.disabled) === '["statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext"]' && JSON.stringify(onWindows.notes) === '["statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext"]',
       JSON.stringify(onWindows))
     const palette = settings.paletteCards || {}
-    const paletteCard = (state, id) => (state.cards || []).find((card) => (card.brand || 'custom') === id) || {}
+    const paletteCard = (state, id) => (state.cards || []).find((card) => card.brand === id) || {}
     const followingCards = palette.following || {}
     const pinnedCards = palette.pinned || {}
     const customCards = palette.custom || {}
-    check('the three colour cards are all buttons: the card the page paints is pressed, the others stand ready, and the trio carries the brand cards and the reader\'s own',
-      [followingCards, pinnedCards, customCards].every((state) => (state.cards || []).length === 3 &&
-        state.cards.every((card) => card.role === 'button' && card.pressed === (card.active ? 'true' : 'false') &&
+    // The presets PALETTE_PRESETS names, ahead of any scheme the reader stores.
+    const PRESETS = 6
+    check('every colour card is a button, the card the page paints is pressed and the others stand ready: the presets always, the reader schemes after them once stored',
+      [followingCards, pinnedCards].every((state) => (state.cards || []).length === PRESETS) && (customCards.cards || []).length === PRESETS + 1 &&
+        [followingCards, pinnedCards, customCards].every((state) => state.cards.every((card) => card.role === 'button' && card.pressed === (card.active ? 'true' : 'false') &&
           typeof card.label === 'string' && card.label.length > 0)),
       JSON.stringify(palette))
     check('following the brand presses the brand\'s card with no reset to offer; a picked card paints its own colours while the mark stays, and offers the way back',
@@ -76,10 +83,18 @@ export default {
         paletteCard(customCards, 'claude').pressed === 'false' && paletteCard(customCards, 'deepseek').pressed === 'false' &&
         typeof paletteCard(customCards, 'custom').reset === 'string' && paletteCard(customCards, 'custom').reset.length > 0,
       JSON.stringify(customCards))
+    const typefaceNote = settings.typefaceNote || {}
+    // Which faces this machine draws is the machine's to say, so the note under
+    // the skin's own typeface is not fixed here; a typeface that does not use
+    // those faces carries none whatever the machine has.
+    check('the typeface row reports the faces the page cannot draw under the skin\'s own typeface alone, and names them as a reader does when it does',
+      typefaceNote.system?.note === false &&
+        (typefaceNote.claude?.note !== true || /^Missing .*:/.test(typefaceNote.claude.text)),
+      JSON.stringify(typefaceNote))
     const off = settings.parentsOff || {}
-    check('a sub-row greys out while its parent is off: the accent colour with the colours following the host, the mascot\'s place with the mascot off, the model descriptions, the effort accent colour, the quick providers and the peak rate meter with the model picker off, the custom price table with the billing off, the search button\'s style with the sidebar search off, the home session scope for the Code home layout, and the title-bar band for the window on every page',
-      !!off.appearance && JSON.stringify(off.appearance.disabled) === '["inlineCodeColor","homeSessionScope","mascotScope"]' &&
-        !!off.mainWindow && JSON.stringify(off.mainWindow.disabled) === '["headerBand","effortSlider","modelDescriptions","quickProviders","peakrate","effortAccent","statsFooterAlign","billingTable"]' &&
+    check('a sub-row greys out while its parent is off: the mascot\'s place with the mascot off, the model descriptions, the effort accent colour, the quick providers and the peak rate meter with the model picker off, the custom price table with the billing off, the search button\'s style with the sidebar search off, the home session scope for the Code home layout, and the title-bar band for the window on every page',
+      !!off.appearance && JSON.stringify(off.appearance.disabled) === '["homeSessionScope","mascotScope"]' &&
+        !!off.mainWindow && JSON.stringify(off.mainWindow.disabled) === '["headerBand","effortSlider","modelDescriptions","quickProviders","peakrate","effortAccent","statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext","billingTable"]' &&
         !!off.sidebar && JSON.stringify(off.sidebar.disabled) === '["searchStyle"]',
       JSON.stringify(off))
     const offAppearance = (off.appearance || {}).rows || []
@@ -88,13 +103,13 @@ export default {
       JSON.stringify(offAppearance))
     const unmet = settings.requirementsOff || {}
     check('with the composer restyle off, the model picker with its sub-rows, the permission control and the statistics\' figures grey out, the two switches and the statistics rows saying what they wait for; with the footer takeover off, so does the easter egg under it',
-      !!unmet.mainWindow && JSON.stringify(unmet.mainWindow.disabled) === '["headerBand","composerBottomGap","permissionsControl","modelPicker","effortSlider","modelDescriptions","quickProviders","peakrate","effortAccent","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","billingCurrency","billingTable"]' &&
-        JSON.stringify(unmet.mainWindow.notes) === '["headerBand","composerBottomGap","permissionsControl","modelPicker","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","billingCurrency","billingTable"]' &&
+      !!unmet.mainWindow && JSON.stringify(unmet.mainWindow.disabled) === '["headerBand","composerBottomGap","permissionsControl","modelPicker","effortSlider","modelDescriptions","quickProviders","peakrate","effortAccent","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext","billingCurrency","billingTable"]' &&
+        JSON.stringify(unmet.mainWindow.notes) === '["headerBand","composerBottomGap","permissionsControl","modelPicker","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext","billingCurrency","billingTable"]' &&
         !!unmet.sidebar && JSON.stringify(unmet.sidebar.disabled) === '["banLocale"]' && JSON.stringify(unmet.sidebar.notes) === '[]',
       JSON.stringify(unmet))
     const hero = settings.heroOnly || {}
     check('with the restyle on the home page alone, the picker and the permission control take input, the statistics\' position still waits for a conversation and the title-bar band for the window',
-      !!hero.mainWindow && JSON.stringify(hero.mainWindow.disabled) === '["headerBand","composerBottomGap","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","billingCurrency","billingTable"]',
+      !!hero.mainWindow && JSON.stringify(hero.mainWindow.disabled) === '["headerBand","composerBottomGap","contextDisplay","contextNumbers","statsPosition","statsFooterAlign","statsFooterSpeed","statsFooterTtft","statsFooterCache","statsFooterCost","statsFooterTotal","statsFooterContext","billingCurrency","billingTable"]',
       JSON.stringify(hero))
     const pageZoom = settings.pageZoom || {}
     const zoomed = pageZoom.zoomed || {}
@@ -174,6 +189,10 @@ export default {
       fade.animation === 'dsh-claude-reveal-piece' && Number.parseFloat(fade.duration) === 0.12 && fade.fill === 'both' &&
         waiting.opacity === '0' && plain.animation === 'none' && plain.opacity === '1',
       JSON.stringify(revealPreview))
+    const ongoingSide = settings.ongoingSide || {}
+    check('the marker side stands in the ongoing-effect row\'s title line as a named group of two choices, the default left one pressed, and no row of its own',
+      ongoingSide.label === 'Marker side' && JSON.stringify(ongoingSide.buttons) === JSON.stringify([{ label: 'Left', pressed: 'true' }, { label: 'Right', pressed: 'false' }]),
+      JSON.stringify(ongoingSide))
     const ongoing = settings.ongoingCards || {}
     const ongoingCards = ongoing.cards || []
     const looks = ['breathe', 'ring', 'shimmer']

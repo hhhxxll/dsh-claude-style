@@ -150,6 +150,15 @@ function useRailReading(session: string | null) {
   const choice = React.useRef<{ session: string | null, mode: 'auto' | 'open' | 'closed' }>({ session: null, mode: 'auto' })
   /** Whether the host's own right column holds this side now, as the last measurement read it. */
   const held = React.useRef(false)
+  /** The same question asked of the page at the moment it matters: a press may come before the last measurement did. */
+  const holdsSide = React.useRef<() => boolean>(() => false)
+  /**
+   * A press that took the side from the host's own right column and has not been
+   * answered yet. The column keeps its frame's mark until its animation starts,
+   * and a measurement landing in between must not put the rail back away: the
+   * side has already been asked for (D94).
+   */
+  const askingSide = React.useRef(false)
   React.useEffect(() => {
     let stopSize: (() => void) | null = null
     let stopHostSize: (() => void) | null = null
@@ -169,6 +178,7 @@ function useRailReading(session: string | null) {
       // A shell the part walk has not marked: the column's own width is all there is to read.
       return host !== null && host.isConnected && host.getBoundingClientRect().width > 0
     }
+    holdsSide.current = hostHolds
     const measure = () => {
       const rect = center === null ? null : center.getBoundingClientRect()
       // The rail starts under the conversation header: the header keeps the
@@ -205,7 +215,10 @@ function useRailReading(session: string | null) {
       // gives the side up (D94).
       held.current = hostHolds()
       if (choice.current.mode !== 'auto') {
-        setOpen(choice.current.mode === 'open' && !held.current)
+        // The column's own mark clears on the frame its animation starts; until
+        // then the rail keeps the side the press asked for.
+        if (askingSide.current && !held.current) askingSide.current = false
+        setOpen(choice.current.mode === 'open' && (!held.current || askingSide.current))
         return
       }
       const windowWide = window.innerWidth >= OPEN_WINDOW
@@ -283,16 +296,25 @@ function useRailReading(session: string | null) {
   // The header's control records the reader's explicit choice.
   React.useEffect(() => {
     const flip = () => {
-      if (open) close()
-      else {
-        storeClosed(false)
-        choice.current = { session, mode: 'open' }
-        // The rail stands where the host's own right column stands: a press
-        // asks for that side, so the column gives it up and the rail comes in as
-        // that column's own animation starts (D94).
-        if (held.current) findRightbarToggle()?.click()
-        setOpen(!held.current)
+      // The press answers what the reader sees, not the rail's own latest state:
+      // a rail standing on the page is put away, and one that is not is called
+      // in. That state can lag a press — the host's own right column can take
+      // this side while the rail still holds 「open」 — and reading it would turn
+      // the call-in into a second close (D94).
+      if (node.current !== null && node.current.isConnected) {
+        close()
+        return
       }
+      storeClosed(false)
+      choice.current = { session, mode: 'open' }
+      // The column standing on this side gives it up, and the rail comes in as
+      // that column's own animation starts.
+      held.current = holdsSide.current()
+      if (held.current) {
+        askingSide.current = true
+        findRightbarToggle()?.click()
+      }
+      setOpen(true)
     }
     setRailToggle(flip)
     return () => { setRailToggle(null) }

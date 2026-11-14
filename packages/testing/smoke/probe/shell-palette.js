@@ -99,7 +99,7 @@
         var tree = Section({})
         react.rendering = false
         react.states = null
-        var out = { tabs: [], selected: null, rows: [], disabled: [], notes: [], groups: [], notice: null, link: null }
+        var out = { tabs: [], selected: null, rows: [], disabled: [], notes: [], noteText: {}, groups: [], notice: null, link: null }
         walk(tree, function (node) {
           var props = node.props || {}
           if (props.role === 'tab') {
@@ -118,7 +118,10 @@
             // label seen is the group the row stands in.
             if (out.groups.length > 0) out.groups[out.groups.length - 1].rows.push(rowKey)
             walk(props.children, function (child) {
-              if (((child.props || {}).className || '') === 'dsh-claude-settings-row-note' && out.notes.indexOf(rowKey) < 0) out.notes.push(rowKey)
+              var childProps = child.props || {}
+              if (childProps.className !== 'dsh-claude-settings-row-note') return
+              if (out.notes.indexOf(rowKey) < 0) out.notes.push(rowKey)
+              out.noteText[rowKey] = [].concat(childProps.children || []).join('')
             })
           }
           if (typeof props.className === 'string' && /(^| )dsh-claude-settings-tab-notice( |$)/.test(props.className)) {
@@ -369,12 +372,21 @@
           }
           var read = function () {
             var tree = treeOf({ general: 'appearance' })
-            // The colour row is the appearance tab's only labelled group, so the
-            // cards are its button children; their labels are what the reader sees.
+            // The cards stand in the group the colour row draws; their labels are
+            // what the reader sees. The tab's segmented controls are groups too, so
+            // the cards' own is the one holding a card.
+            var holdsCards = function (children) {
+              var found = false
+              walk(children, function (inner) {
+                var innerProps = inner.props || {}
+                if (innerProps.role === 'button' && (innerProps['data-brand'] || innerProps['data-scheme'])) found = true
+              })
+              return found
+            }
             var group = null
             walk(tree, function (node) {
               var props = node.props || {}
-              if (group === null && props.role === 'group' && typeof props['aria-label'] === 'string') group = props
+              if (group === null && props.role === 'group' && typeof props['aria-label'] === 'string' && holdsCards(props.children)) group = props
             })
             var cards = []
             var readCard = function (node) {
@@ -382,17 +394,15 @@
               if (node === null || typeof node !== 'object') return
               var props = node.props || {}
               if (props.role === 'button') {
+                // The way back to the brand is the card's button of that action.
                 var reset = null
-                var kids = [].concat(props.children || [])
-                for (var ki = 0; ki < kids.length; ki++) {
-                  var kid = kids[ki]
-                  if (kid !== null && typeof kid === 'object' && (kid.props || {}).type === 'button') {
-                    reset = [].concat(kid.props.children || []).join('')
-                  }
-                }
+                walk(props.children, function (inner) {
+                  var innerProps = inner.props || {}
+                  if (innerProps['data-action'] === 'follow-brand') reset = [].concat(innerProps.children || []).join('')
+                })
                 cards.push({
                   label: props['aria-label'],
-                  brand: props['data-brand'] || null,
+                  brand: props['data-brand'] || props['data-scheme'] || null,
                   role: props.role,
                   pressed: props['aria-pressed'],
                   active: props['data-active'] === '',
@@ -427,12 +437,30 @@
           window.__pushForm({ paletteColors: 'claude' })
           await sleep(120)
           var pinned = { cards: read(), mark: mark() }
-          window.__pushForm({ paletteColors: 'custom' })
+          window.__pushForm({ paletteColors: 'custom', paletteSchemes: ['{"id":"custom","base":"claude"}'] })
           await sleep(120)
           var custom = { cards: read(), mark: mark() }
           window.__pushForm({ brand: 'claude', paletteColors: 'brand' })
           await sleep(120)
           return { following: following, pinned: pinned, custom: custom }
+        })()
+        // The typeface row's note: the stand-in's drop point holds one of the
+        // three faces, so the other two are named while the skin's own faces are
+        // chosen, and nothing is claimed under another choice (D75).
+        r.settings.typefaceNote = await (async function () {
+          var read = function () {
+            var page = renderTab('appearance')
+            return { note: page.notes.indexOf('typeface') !== -1, text: page.noteText.typeface || '' }
+          }
+          window.__pushForm({ typeface: 'claude' })
+          await sleep(120)
+          var claude = read()
+          window.__pushForm({ typeface: 'system' })
+          await sleep(120)
+          var system = read()
+          window.__pushForm({ typeface: 'claude' })
+          await sleep(120)
+          return { claude: claude, system: system }
         })()
         window.__pushForm({ modelPicker: false, mascot: 'off', sidebarSearch: false, palette: 'host', billingCurrency: 'off' })
         r.settings.parentsOff = { appearance: renderTab('appearance'), mainWindow: renderTab('main-window'), sidebar: renderTab('sidebar') }
