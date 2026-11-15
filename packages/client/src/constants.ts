@@ -26,9 +26,11 @@ export const REPOSITORY_URL = 'https://github.com/Nwflower/dsh-claude-style'
 /** The document attribute the stylesheet switches on. */
 export const BRAND_ATTR = 'data-dsh-claude-brand'
 
-/** The custom brand layer over either brand (D30, features/brand/brand.ts): each part stands only while the reader supplied it — CUSTOM_MARK_ATTR for a mark image, CUSTOM_WORD_ATTR as `image` or `text`, CUSTOM_TINT_ATTR while the images take an ink (`accent` or `text`, in --dsh-claude-logo-ink), CUSTOM_PALETTE_ATTR for the reader's four colours.
+/** The custom brand layer over either brand (D30, features/brand/brand.ts): each part stands only while the reader supplied it — CUSTOM_MARK_ATTR for a mark image, CUSTOM_WORD_ATTR as `image` or `text`, CUSTOM_TINT_ATTR while the images take an ink (`accent` or `text`, in --dsh-claude-logo-ink), CUSTOM_PALETTE_ATTR for the reader's four colours. CUSTOM_MARK_NONE_ATTR marks the selected set that carries no mark of its own, whose seat stands empty rather than showing the brand's art.
  * BRAND_INK_ATTR carries that `accent`/`text` choice while it repaints the brand art; the images, the name and the colours ride <body> as custom properties. */
 export const CUSTOM_MARK_ATTR = 'data-dsh-claude-custom-mark'
+/** The set paints no mark: the sidebar, rail and hero seats give way to its wordmark alone. */
+export const CUSTOM_MARK_NONE_ATTR = 'data-dsh-claude-custom-mark-none'
 export const CUSTOM_WORD_ATTR = 'data-dsh-claude-custom-word'
 export const CUSTOM_WORD_IMAGE = 'image'
 export const CUSTOM_WORD_TEXT = 'text'
@@ -238,9 +240,9 @@ export const HOME_LAYOUT_ATTR = 'data-dsh-claude-home-layout'
 /** Present while the studio layout owns the page shown: the studio layout is in force and the page is the new-conversation hero.
  * Every studio rule keys on it, so the host's hero-phase marker is read once per pass in JS rather than repeated across the stylesheet. */
 export const HOME_HERO_ATTR = 'data-dsh-claude-home-hero'
-/** The heat grid's ramp: how much of the heat ink each level paints, in percent, faintest first. Its length is the number of levels a day's tokens are bucketed into (features/home/data.ts); the build writes one rule per level from it (scripts/build/feature-sheets.mjs).
- * Not even steps: the low levels stay apart from each other and from the empty cell. */
-export const HOME_HEAT_RAMP = [8, 28, 52, 76, 100] as const
+/** The heat grid's ramp: how much of the heat ink each level mixes into the empty cell's tone, in percent, faintest first. Its length is the number of levels a day's tokens are bucketed into (features/home/data.ts); the build writes one rule per level from it (scripts/build/feature-sheets.mjs).
+ * The first share is large enough that the faintest level reads as blue beside an empty day in both themes; the rest step evenly up to the full ink. */
+export const HOME_HEAT_RAMP = [24, 44, 64, 82, 100] as const
 /** The host half's private routes, under this half's own names; the paths are the shared contract (packages/contracts/src/routes.ts, D73), declared once for both halves. */
 export {
   BRAND_MARK_PATH as BRAND_MARK_ROUTE,

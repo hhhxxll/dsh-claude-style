@@ -17,6 +17,13 @@ const LANES: { motion: WaitLoaderMotion; lane: string; dots: number }[] = [
   { motion: 'orbit', lane: 'is-orbit', dots: 4 },
 ]
 
+/**
+ * The motion the Reduced choice rests on: the bounce lane's three dots on their
+ * own places are a still frame with no keyframe to read, and every line opens on
+ * the same one so a rebuilt row does not change the picture (chat-wait.css).
+ */
+const STILL_MOTION: WaitLoaderMotion = 'bounce'
+
 /** The lane in play, the one on its way out, and the one out of the page. */
 const ACTIVE = 'is-active'
 const LEAVING = 'is-leaving'
@@ -359,7 +366,10 @@ function handOver(loader: HTMLElement, state: LoaderState, from: WaitLoaderMotio
   state.motion = to
   const handOvers = ++state.handOvers
   if (from === null) {
-    open(loader, to)
+    // Under the Reduced choice there is no motion to read and none to hand over:
+    // the lane is placed on the still frame its stylesheet keeps for it.
+    if (motionReduced()) place(loader, to, null)
+    else open(loader, to)
     return
   }
   if (motionReduced()) {
@@ -419,15 +429,19 @@ export function startWaitLoader(loader: HTMLElement) {
   const standing = loaders.get(loader)
   if (standing !== undefined) {
     // A loader whose opening never landed, because its row was hidden when the
-    // line was built. Every pass asks again until the dots carry their motion.
-    if (standing.started || !motionsReady(loader, standing.motion)) return standing.started
+    // line was built. Every pass asks again until the dots carry their motion;
+    // under the Reduced choice the lane has no keyframe to wait for, so the
+    // still frame lands on this pass instead.
+    if (standing.started) return true
+    if (motionReduced()) standing.motion = STILL_MOTION
+    else if (!motionsReady(loader, standing.motion)) return false
     start(loader, standing)
     return true
   }
-  const opening = LANES[Math.floor(Math.random() * LANES.length)].motion
+  const opening = motionReduced() ? STILL_MOTION : LANES[Math.floor(Math.random() * LANES.length)].motion
   const state: LoaderState = { motion: opening, timer: null, handOvers: 0, started: false }
   loaders.set(loader, state)
-  if (!motionsReady(loader, opening)) {
+  if (!motionReduced() && !motionsReady(loader, opening)) {
     // Recorded before the dots can be read: a row the host re-renders keeps the
     // same loader, and the record is what stops a second one being built beside
     // it. The opening is laid down by a later call, once the row is in the page.
@@ -444,6 +458,30 @@ function start(loader: HTMLElement, state: LoaderState) {
   // Under the Reduced choice the loader holds one frame and never takes another
   // up: a rotation would be a visible jump with nothing moving the dots.
   if (!motionReduced()) rotate(loader, state)
+}
+
+/**
+ * Put one loader on the animation choice the reader holds now: under the
+ * Reduced choice it rests on the still frame and takes no other motion up, and
+ * otherwise its rotation is armed again. The choice can flip while a line
+ * stands, and a timer armed under the other answer would fold the next motion
+ * in place with nothing moving the dots.
+ */
+export function resyncWaitLoader(loader: HTMLElement) {
+  const state = loaders.get(loader)
+  if (state === undefined) return
+  if (state.timer !== null) {
+    window.clearTimeout(state.timer)
+    state.timer = null
+  }
+  dropHandOver(loader)
+  if (motionReduced()) {
+    state.motion = STILL_MOTION
+    place(loader, STILL_MOTION, null)
+    return
+  }
+  place(loader, state.motion, null)
+  rotate(loader, state)
 }
 
 /** Let go of one loader: a row leaving the page takes no timer with it. */

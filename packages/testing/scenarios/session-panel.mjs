@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * session-panel.mjs — the conversation's details rail on the real host (D94,
+ * session-panel.mjs — the conversation's details rail on the real host (D102,
  * D92). Registered in the lane's scenario table
- * (packages/testing/scenarios.mjs).
+ * (packages/testing/scenarios.mjs). The page readings it judges with live in
+ * session-panel-read.mjs beside it.
  *
  * The rail opens itself: no header control, no guide card, no host tab. The
  * scenario sends one turn that writes four files and runs three commands, reads
@@ -12,157 +13,16 @@
  * the rail retreats under the narrow frame and returns when the frame is wide
  * again. Closing it puts it away for the session and stops its asks.
  */
-import copy from '../../client/src/features/session-panel/session-panel.copy.json' with { type: 'json' }
-import { CONVERSATION_TABS_SELECTOR, HEADER_TITLE_ROW_SELECTOR, HEADER_TITLE_SELECTOR, HEADER_UTILITIES_SELECTOR, RIGHTBAR_TOGGLE_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { SESSION_PANEL_PATH } from '@dsh-claude-style/contracts/routes'
+import { CONVERSATION_TABS_SELECTOR, HEADER_TITLE_ROW_SELECTOR, HEADER_TITLE_SELECTOR, HEADER_UTILITIES_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { MARKS } from '../lane.mjs'
-import surfaceTable from '../data/surface.json' with { type: 'json' }
-
-/** The part mark the skin writes on a host element, read from the surface table rather than spelled here (D92). */
-const PART = surfaceTable.surface.find((entry) => entry.id === 'skin.part')?.attribute
-if (PART === undefined) throw new Error('session-panel: skin.part names no attribute')
 import { sendPrompt, waitForTurn } from '../prompt.mjs'
 import { sanitizePage } from '../../../scripts/shared/privacy.mjs'
-
-/** Every retained capture passes the same privacy sweep as the release shots (D92). */
-async function capturePanel(page, file) {
-  const mask = await page.addStyleTag({ content: 'body * { visibility: hidden !important; } body .dsh-claude-details, body .dsh-claude-details * { visibility: visible !important; }' })
-  try {
-    await sanitizePage(expression => page.evaluate(expression))
-    await page.locator('.dsh-claude-details').screenshot({ path: file })
-  } finally {
-    await mask.evaluate(node => node.remove())
-  }
-}
-
-/** One copy key's words in the languages the package ships: the page is in one of them. */
-const words = (key) => Object.values(copy[key] ?? {})
-const anyOf = (values, text) => values.some((value) => text.includes(value))
-/** The rail's heading names, in every language the package ships. */
-const HEADINGS = {
-  environment: words('environment'),
-  context: words('context'),
-  outputs: words('outputs'),
-  changes: words('changes'),
-  processes: words('jobs'),
-  stats: words('sessionStats'),
-  tokens: words('tokenUsage'),
-}
-/** The two figures sections, which start folded with one figure beside the heading (D94). */
-const FOLDED_HEADINGS = [...HEADINGS.stats, ...HEADINGS.tokens]
-
-/** The rail's headings, the sections they title, and what each holds. */
-const readRail = (page) => page.evaluate(({ headings }) => {
-  const rail = document.querySelector('.dsh-claude-details')
-  const root = rail?.querySelector('.dsh-claude-panel') ?? null
-  if (rail === null || root === null) return { mounted: false }
-  const sections = [...root.querySelectorAll('.dsh-claude-panel-section')]
-  const titleOf = section => section.querySelector('.dsh-claude-panel-section-title')?.textContent ?? ''
-  const sectionOf = (names) => sections.find((section) => names.includes(titleOf(section)))
-  return {
-    mounted: true,
-    headings: sections.map(titleOf),
-    environment: sectionOf(headings.environment)?.textContent ?? '',
-    context: [...root.querySelectorAll('.dsh-claude-panel-context-head span')].map((node) => node.textContent),
-    legend: [...root.querySelectorAll('.dsh-claude-panel-legend-row')].map((row) => row.textContent),
-    stats: [...root.querySelectorAll('.dsh-claude-panel-stat')].map((row) => row.textContent),
-    outputs: sectionOf(headings.outputs)?.textContent ?? '',
-    changes: sectionOf(headings.changes)?.textContent ?? '',
-    processes: sectionOf(headings.processes)?.textContent ?? '',
-    finished: sectionOf(headings.processes)?.querySelector('.dsh-claude-panel-finished-toggle')?.textContent ?? '',
-    jobs: [...(sectionOf(headings.processes)?.querySelectorAll('.dsh-claude-panel-row') ?? [])].map((row) => ({
-      title: row.querySelector('.dsh-claude-panel-title')?.textContent ?? '',
-      detail: row.querySelector('.dsh-claude-panel-detail')?.textContent ?? '',
-      side: row.querySelector('.dsh-claude-panel-side')?.textContent ?? '',
-      duration: row.querySelector('.dsh-claude-panel-work-duration')?.textContent ?? '',
-      execution: row.querySelector('.dsh-claude-panel-execution')?.textContent ?? '',
-    })),
-    preset: sectionOf(headings.environment)?.querySelector('.dsh-claude-details-preset .dsh-claude-panel-title')?.textContent ?? null,
-  }
-}, { headings: HEADINGS })
-
-/** The header's preset label, the words the rail repeats: the label's own part, not the whole actions slot, which also carries the host's job and subagent chips. */
-const readPreset = (page) => page.evaluate((attribute) => (document.querySelector(`[${attribute}~="header-label"]`)?.textContent ?? '').trim(), PART)
-
-/** Whether the header's preset label is drawn: it steps aside while the rail carries its words (D94). */
-const presetLabelDrawn = (page) => page.evaluate((attribute) => {
-  const label = document.querySelector(`[${attribute}~="header-label"]`)
-  return label === null ? null : getComputedStyle(label).visibility !== 'hidden'
-}, PART)
-
-/** The title-adjacent actions: whether the host's own subagent and job chips are on the page. */
-const readHeaderActions = (page) => page.evaluate(() => {
-  const actions = document.querySelector('[data-slot="conversation.session.header.actions"]')
-  const visible = (selector) => [...document.querySelectorAll(selector)].filter((node) => node.checkVisibility()).length
-  return {
-    exists: actions !== null,
-    expanded: visible('[data-slot="conversation.session.header.actions"] button[aria-expanded]'),
-    tree: visible('[data-slot="conversation.session.header.actions"] button[aria-haspopup="tree"]'),
-    catalog: visible('[data-slot="conversation.session.header.actions"] [data-subagent-action] button[aria-haspopup="dialog"]'),
-  }
-})
-
-/** The header's controls: their names and the pressed state the details control carries. */
-const readUtilities = (page) => page.evaluate(() => [...document.querySelectorAll('[data-slot="conversation.session.header.utilities"] button')]
-  .map((node) => ({ label: node.getAttribute('aria-label'), pressed: node.getAttribute('aria-pressed') })))
-
-/** Press the header's details control. */
-async function pressDetails(page) {
-  await page.evaluate(() => {
-    const target = [...document.querySelectorAll('[data-slot="conversation.session.header.utilities"] button')]
-      .find((node) => /details|详情/i.test(node.getAttribute('aria-label') ?? ''))
-    target?.click()
-  })
-  await page.waitForTimeout(600)
-}
-
-/** Whether the rail stands on the page right now. */
-const railMounted = (page) => page.evaluate(() => document.querySelector('.dsh-claude-details') !== null)
-
-/** Whether the rail holds the chat's width: the conversation's body gives it up from its own margin, under a header that keeps the column whole (D94). */
-const railSqueezes = (page) => page.evaluate((attribute) => {
-  const body = document.querySelector(`[${attribute}~="conversation-body"]`)
-  return body !== null && Math.round(Number.parseFloat(getComputedStyle(body).marginRight)) === 320
-}, PART)
-
-/**
- * The host's own right column: the width it holds, the words on its control, and
- * what the skin's rail does while it stands.
- */
-const readRightPanel = (page) => page.evaluate((attribute) => {
-  const column = document.querySelector('[data-rightbar-col]')
-  const body = document.querySelector(`[${attribute}~="conversation-body"]`)
-  const toggle = [...document.querySelectorAll('button')]
-    .find((node) => /右侧边栏|right panel/i.test(node.getAttribute('aria-label') ?? node.getAttribute('title') ?? ''))
-  return {
-    width: column === null ? 0 : Math.round(column.getBoundingClientRect().width),
-    toggle: toggle?.getAttribute('aria-label') ?? toggle?.getAttribute('title') ?? null,
-    rail: document.querySelector('.dsh-claude-details') !== null,
-    squeezed: body !== null && Math.round(Number.parseFloat(getComputedStyle(body).marginRight)) === 320,
-  }
-}, PART)
-
-/**
- * Press the host's own control for its right column: the control the contract
- * names, which is the header one, rather than the first button that mentions a
- * right panel (the column carries controls of its own).
- */
-async function pressRightPanel(page) {
-  await page.evaluate((selector) => {
-    const toggle = document.querySelector(selector) ??
-      [...document.querySelectorAll('button')].find((node) => /右侧边栏|right panel/i.test(node.getAttribute('aria-label') ?? node.getAttribute('title') ?? ''))
-    toggle?.click()
-  }, RIGHTBAR_TOGGLE_SELECTOR)
-  await page.waitForTimeout(700)
-}
-
-/** Native section states and the readings a reader sees with the rows put away. */
-const readDisclosures = page => page.evaluate(() => [...document.querySelectorAll('.dsh-claude-details .dsh-claude-panel-section')].map(section => ({
-  title: section.querySelector('.dsh-claude-panel-section-title')?.textContent ?? '',
-  open: section.open,
-  content: section.querySelector('.dsh-claude-panel-section-content')?.checkVisibility() ?? false,
-  reading: section.querySelector('.dsh-claude-panel-section-reading')?.innerText ?? '',
-})))
+import {
+  PART, HEADINGS, FOLDED_HEADINGS, words, anyOf, capturePanel, readRail, readContextBar, readPreset,
+  presetLabelDrawn, readHeaderActions, readUtilities, pressDetails, railMounted, railSqueezes,
+  readRightPanel, pressRightPanel, readDisclosures,
+} from './session-panel-read.mjs'
 
 /**
  * The scenario.
@@ -290,6 +150,7 @@ export function sessionPanelScenario({ check }) {
       notes.preset = await readPreset(page)
       notes.presetLabel = { standing: await presetLabelDrawn(page) }
       notes.rail = await readRail(page)
+      notes.contextBar = await readContextBar(page)
       // Section controls are independent, retain their choice through a poll,
       // and keep the browser's Enter and Space activation (D94). The two
       // figures sections start folded, so only the open ones are pressed shut.
@@ -537,9 +398,10 @@ export function sessionPanelScenario({ check }) {
         const answer = await response.json()
         return answer.value?.background?.jobs?.find(job => job.label.includes('panel-stop-latest'))?.status ?? null
       }, SESSION_PANEL_PATH)
-      // The rail's first frame states the occupancy it already holds, while the
-      // route's fold — the breakdown under it — is still on its way. Holding the
-      // ask makes that frame something the walk can read (D94).
+      // The rail's first frame stands every section each conversation has, with
+      // what the page knows written and the rest under placeholders, while the
+      // route's fold is still on its way. Holding the ask makes that frame
+      // something the walk can read (D102).
       const held = '**/dsh-claude-style/session-panel**'
       await page.route(held, async (route) => {
         await new Promise(resolve => setTimeout(resolve, 3000))
@@ -553,13 +415,22 @@ export function sessionPanelScenario({ check }) {
       notes.firstFrame = await page.evaluate(() => {
         const rail = document.querySelector('.dsh-claude-details')
         const text = (rail?.textContent ?? '').replace(/\s+/g, ' ')
+        const sections = [...(rail?.querySelectorAll('.dsh-claude-panel-section') ?? [])]
         return {
           occupancy: /\d+(\.\d+)?%/.test(text),
-          pending: /正在读取上下文分项|Loading the context breakdown/.test(text),
-          sections: rail?.querySelectorAll('.dsh-claude-panel-section').length ?? 0,
+          busy: rail?.querySelector('.dsh-claude-panel[aria-busy="true"]') !== null,
+          headings: sections.map(section => section.querySelector('.dsh-claude-panel-section-title')?.textContent ?? ''),
+          placeholders: rail?.querySelectorAll('.dsh-claude-panel-skeleton').length ?? 0,
+          // A folded section's insets beside an open one's: equal insets keep a
+          // heading where it stood across its own fold (D102).
+          insets: {
+            folded: sections.filter(section => !section.open && section.previousElementSibling !== null).map(section => getComputedStyle(section).paddingTop),
+            open: sections.filter(section => section.open && section.previousElementSibling !== null).map(section => getComputedStyle(section).paddingTop),
+          },
           text: text.slice(0, 200),
         }
       })
+      if (context.out !== undefined) await capturePanel(page, `${context.out}/session-panel-first-frame.png`)
       await page.unroute(held)
     },
 
@@ -573,6 +444,10 @@ export function sessionPanelScenario({ check }) {
       const changesWords = words('changes')
       const processWords = words('jobs')
       const statsWords = words('sessionStats')
+      /** The horizontal scale a transform leaves on its element: the bar's cover reads as a matrix. */
+      const coverScaleX = (transform) => typeof transform === 'string' && transform.startsWith('matrix(')
+        ? Number(transform.slice('matrix('.length).split(',')[0])
+        : Number.NaN
       return [
         check('the header control leads to the rail and no guide card does',
           notes.entry?.header === true && notes.entry?.guide === true,
@@ -584,8 +459,20 @@ export function sessionPanelScenario({ check }) {
         check('the rail shows the environment first', anyOf(environmentWords, (rail.headings ?? []).join('|')), JSON.stringify(rail.headings ?? null)),
         check('the rail names the working directory', /workspace/.test(rail.environment ?? ''), (rail.environment ?? '').slice(0, 160)),
         check('the context section arrives with the turn', anyOf(contextWords, (rail.headings ?? []).join('|')) && (rail.context ?? []).length >= 2, JSON.stringify(rail.context ?? null)),
-        check('the first frame states the occupancy and leaves only the breakdown to arrive',
-          notes.firstFrame?.occupancy === true && notes.firstFrame?.pending === true && notes.firstFrame?.sections === 1,
+        check('the Reduced choice leaves the context bar\'s parts uncovered: the cover collapses and the parts keep the widths of the other choice',
+          notes.contextBar?.reduced?.coverAnimation === 'none' && coverScaleX(notes.contextBar?.reduced?.cover) === 0 &&
+            (notes.contextBar?.reduced?.parts ?? []).length > 0 &&
+            JSON.stringify(notes.contextBar?.reduced?.parts) === JSON.stringify(notes.contextBar?.standing?.parts),
+          JSON.stringify(notes.contextBar ?? null)),
+        check('the first frame stands environment, context and both figures sections, the unread rows under placeholders',
+          notes.firstFrame?.occupancy === true && notes.firstFrame?.busy === true && notes.firstFrame?.placeholders > 0 &&
+            (notes.firstFrame?.headings ?? []).length === 4 &&
+            anyOf(environmentWords, notes.firstFrame.headings[0]) && anyOf(contextWords, notes.firstFrame.headings[1]) &&
+            anyOf(statsWords, notes.firstFrame.headings[2]) && anyOf(HEADINGS.tokens, notes.firstFrame.headings[3]),
+          JSON.stringify(notes.firstFrame ?? null)),
+        check('a folded section keeps the insets of an open one, so its heading stays put across the fold',
+          (notes.firstFrame?.insets?.folded ?? []).length > 0 && (notes.firstFrame?.insets?.open ?? []).length > 0 &&
+            [...notes.firstFrame.insets.folded, ...notes.firstFrame.insets.open].every(inset => inset === notes.firstFrame.insets.open[0]),
           JSON.stringify(notes.firstFrame ?? null)),
         check('the environment section carries the preset text from the header',
           (rail.preset ?? '') !== '' && (rail.preset ?? '') === (notes.preset ?? ''),
@@ -632,8 +519,10 @@ export function sessionPanelScenario({ check }) {
         check('the finished disclosure reveals command history and folds it independently',
           notes.groupFold?.rows === 0 && notes.groupFold?.expanded === 3 && notes.groupFold?.collapsed === 0,
           JSON.stringify(notes.groupFold ?? null)),
+        // A command that finished inside its first second keeps its clock's place
+        // empty rather than print a zero (D102); a longer one writes its clock there.
         check('a finished command keeps a separate clock and its foreground provenance',
-          (rail.jobs ?? []).length >= 2 && rail.jobs.every(job => job.duration !== '' && words('processForeground').includes(job.execution)),
+          (rail.jobs ?? []).length >= 2 && rail.jobs.every(job => job.clock && (job.duration === '' || /\d/.test(job.duration)) && words('processForeground').includes(job.execution)),
           JSON.stringify((rail.jobs ?? []).slice(0, 3))),
         check('a new user round replaces outputs while command history spans the session',
           /panel-latest\.md/.test(notes.latestRound?.outputs ?? '') && !/panel four\.md/.test(notes.latestRound?.outputs ?? '') &&
