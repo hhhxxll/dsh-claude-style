@@ -1,11 +1,12 @@
 /* Below the host's own narrow widths the frame's tracks are the host's own
    geometry: drawer 0, rail 56, and the sidebar width the reader chose. The skin
-   restates them so a stale collapse/drawer attribute or a zoom conversion cannot
-   pick a width the frame is not drawn at. The width marks are written on resize
-   ahead of the frame's style, so they hold in the frame the resize lands in. The
-   expanded track reads the host's own sidebar variable, which the reader may
-   have dragged away from its 280px default. A touch shell can put the centre
-   column in the first track, so these desktop-only overrides leave its grid alone.
+   restates the two tracks the host's marks decide — the drawer and the rail —
+   because those marks may trail the viewport by a frame, and a zoom conversion
+   may leave a number the frame is not drawn at. The width marks are written on
+   resize ahead of the frame's style, so they hold in the frame the resize lands
+   in. An expanded sidebar needs no restating: the host writes its width inline,
+   the conversion beside this sheet has already divided it, and the reader's own
+   drag is that number.
 
    The empty first track is stated only where the host drew a drawer
    (data-sidebar-drawer). The Windows desktop shell keeps the host's drawer off
@@ -20,8 +21,5 @@ body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claud
 }
 body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"][data-sidebar-drawer][data-rightbar-collapsed] {
   grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0px) !important;
-}
-body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])[data-rightbar-collapsed] {
-  grid-template-columns: var(--dsh-windows-sidebar-width, 280px) minmax(0, 1fr) minmax(0, 0px) !important;
 }
 }

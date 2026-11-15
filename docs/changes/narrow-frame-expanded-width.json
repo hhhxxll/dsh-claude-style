@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-15",
+  "group": "fixes",
+  "order": 13,
+  "external": false,
+  "zh": "窄屏里展开的侧栏不再固定成 280 像素。原先那条规则读的是宿主给 Windows 标题栏的侧栏宽度变量，而普通 Web 页面里宿主根本不写这个变量，规则就落到 280 的回落值上，把读者拖出来的宽度和侧栏的最小默认宽度一起盖掉；现在展开态交给宿主自己写在帧上的列宽，那个数已经过缩放换算与重定基。",
+  "en": "An expanded sidebar in the narrow band no longer stands at a fixed 280px. That rule read the width the host publishes for the Windows title bar's sidebar, which an ordinary web page never receives, so the rule fell back to 280px and overrode both a width the reader had dragged and the sidebar's minimum default; the expanded track now stands as the host writes it on the frame, where the zoom conversion and the rebase have already run."
+}
