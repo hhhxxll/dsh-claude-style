@@ -24,11 +24,11 @@
  */
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RESTART_PATH } from '@dsh-claude-style/contracts/routes'
 import { fenceRefused, methodRefused, sendJson } from '@dsh-claude-style/engine/node/http'
-import { packageRoot } from './package-root.js'
+import { pluginPath } from './harness-home.js'
 import type { DshContext, DshRequest, DshResponse, DshRoute } from '@dsh-claude-style/engine/node/dsh'
 
 /** Unique identity of this server boot; the browser half compares it to tell the old process from the new. */
@@ -37,11 +37,40 @@ export const BOOT_ID = `${process.pid}-${Date.now()}`
 /** How long a restart refusal holds: the helper gets its processes stopped within seconds, this only debounces. */
 const IN_FLIGHT_MS = 15_000
 
-/** Where the helper script and its logs go: the run scratch this package owns (never the system temp). */
-function scratchDir() {
-  const dir = join(packageRoot(), '.debug', 'runs', 'restart')
+/** How many helper scripts and logs the directory keeps: every restart leaves a pair, and nothing else collects them. */
+const KEPT_RUNS = 40
+
+/**
+ * Where the helper script and its logs go: this plugin's own directory inside the
+ * reader's harness home (`$DSH_HOME/dsh-claude-style/restart`). The package
+ * directory is the wrong place — a package installed from a store is read-only,
+ * and what it holds is not the reader's to accumulate files in.
+ */
+function scratchDir(ctx: DshContext) {
+  const dir = pluginPath(ctx, 'restart')
   mkdirSync(dir, { recursive: true })
   return dir
+}
+
+/**
+ * Drop the oldest helper scripts and logs past `KEPT_RUNS`. A restart that cannot
+ * tidy up still restarts: these files are this feature's own, so the failure
+ * leaves a fuller directory and says nothing, which is the lesser fault.
+ */
+function pruneRuns(dir: string) {
+  let kept: string[]
+  try {
+    kept = readdirSync(dir).filter((name) => name.startsWith('restart-')).sort()
+  } catch {
+    return
+  }
+  for (const name of kept.slice(0, Math.max(0, kept.length - KEPT_RUNS))) {
+    try {
+      rmSync(join(dir, name), { force: true })
+    } catch {
+      // The next restart removes it instead; nothing about the relaunch depends on it.
+    }
+  }
 }
 
 /**
@@ -167,12 +196,14 @@ export function getDesktopRestartHelperSource(exe: string, targets: { host: numb
  * stops, and every step lands in the log beside it.
  *
  * @param port - the port this process serves on, so the helper can wait on it.
+ * @param ctx - host plugin context: the plugin's own directory is found through it.
  * @returns the helper's pid and its log paths.
  */
-export function scheduleDesktopRestart(port: number | null) {
+export function scheduleDesktopRestart(port: number | null, ctx: DshContext) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
   const nonce = randomUUID().slice(0, 8)
-  const dir = scratchDir()
+  const dir = scratchDir(ctx)
+  pruneRuns(dir)
   const logOut = join(dir, `restart-${stamp}-${nonce}.out.log`)
   const logErr = join(dir, `restart-${stamp}-${nonce}.err.log`)
   const script = getDesktopRestartHelperSource(process.execPath, desktopRestartTargets(), port, { out: logOut, err: logErr })
@@ -224,10 +255,21 @@ export function restartRoute(ctx: DshContext): DshRoute {
         return
       }
       inFlightUntil = now + IN_FLIGHT_MS
-      // The answer goes out before the relaunch: the helper kills this
-      // process, and the browser half must already hold the response.
-      sendJson(res, 200, { ok: true, boot: BOOT_ID, port: servingPort(req.headers.host) })
-      scheduleDesktopRestart(servingPort(req.headers.host))
+      const port = servingPort(req.headers.host)
+      // The helper is written and armed before the answer: a run that cannot be
+      // written is a refusal the reader has to see, where a 200 sent first would
+      // leave the browser half polling for a process nobody started.
+      let helper: ReturnType<typeof scheduleDesktopRestart>
+      try {
+        helper = scheduleDesktopRestart(port, ctx)
+      } catch (error) {
+        inFlightUntil = 0
+        sendJson(res, 500, { ok: false, error: 'helper-failed', message: error instanceof Error ? error.message : String(error) })
+        return
+      }
+      // The answer goes out before the relaunch itself: the helper waits before
+      // stopping anything, and the browser half must already hold the response.
+      sendJson(res, 200, { ok: true, boot: BOOT_ID, port, helper: helper.helperPid ?? null })
     },
   }
 }

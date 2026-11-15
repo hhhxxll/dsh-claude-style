@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-15",
+  "group": "fixes",
+  "order": 12,
+  "external": false,
+  "zh": "重启的助手脚本与日志改写到 $DSH_HOME/dsh-claude-style/restart/ 目录下，原先写在插件包自己的目录里，链接安装时那是仓库、装成 npm 包时就落进 node_modules，只读安装下写不进去；写盘也挪到回响应之前，以前先回 200 再落盘，落盘失败时前端已收到「已开始」而最后报的却是「请求未到达宿主」，把原因指到了别处；现在写不进去如实回 500 并说明原因，目录里只留最近 40 个文件。",
+  "en": "Write the restart helper and its logs under $DSH_HOME/dsh-claude-style/restart/ rather than the plugin package's own directory, which is the repository on a linked install and node_modules from a store where a read-only install cannot write at all. The write also moves ahead of the answer, so one that fails answers 500 with its reason instead of a 200 the browser half takes for a start it will wait on; the directory keeps the newest 40 files."
+}
