@@ -3,6 +3,6 @@
   "group": "fixes",
   "order": 11,
   "external": false,
-  "zh": "窄屏帧网格的两处判定改用宿主自己的两个宽度值，宿主从 1024 像素起进入窄布局而皮肤原先按 1000 像素切，中间这 24 像素里宿主已经收成图标轨道、皮肤的规则却没生效；皮肤原先还只要窗口窄于 768 像素就把侧栏轨道写成 0，可是 Windows 桌面壳里宿主从不开抽屉、那时仍画着 56 像素的图标轨道，窗口一窄侧栏就整块消失；阈值改为 1024 像素，空轨道只在宿主真的画出抽屉时写下。",
-  "en": "Line the narrow frame's two decisions up with the host's own numbers. The host enters its narrow layout at 1024px while the skin switched at 1000px, so the 24px between them had the host's icon rail drawn with the skin's rules off; and the skin wrote a zero sidebar track whenever the window fell under 768, though the Windows desktop shell never draws that drawer and keeps its 56px rail, which took the sidebar away as soon as the window narrowed. The threshold is now 1024, and the empty track is written only where the host drew the drawer."
+  "zh": "窄屏帧网格的宽度阈值改用宿主自己的 1024 像素，皮肤原先按 1000 像素切，而宿主从 1024 像素起就进入窄布局，中间这 24 像素里宿主已经收起侧栏、皮肤的规则却没生效，应用窗口在这一段会留一条空轨道。阈值改为 1024 像素，宽度标记的名字随之改成 page-under-1024。",
+  "en": "The narrow frame's width threshold now uses the host's own 1024px. The skin switched at 1000px while the host enters its narrow layout at 1024px, so in the 24px between them the host had already folded the sidebar with the skin's rules off, which left an empty track at the left of an app window. The threshold is now 1024, and the width mark's name follows it as page-under-1024."
 }

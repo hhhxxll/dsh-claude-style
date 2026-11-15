@@ -1,22 +1,30 @@
 /* Below the host's own narrow widths the frame's tracks are the host's own
    geometry: drawer 0, rail 56, and the sidebar width the reader chose. The skin
-   restates the two tracks the host's marks decide — the drawer and the rail —
+   restates the two tracks the host's marks decide — the empty one and the rail —
    because those marks may trail the viewport by a frame, and a zoom conversion
    may leave a number the frame is not drawn at. The width marks are written on
    resize ahead of the frame's style, so they hold in the frame the resize lands
    in. An expanded sidebar needs no restating: the host writes its width inline,
    the conversion beside this sheet has already divided it, and the reader's own
-   drag is that number.
+   drag is that number. A touch shell can put the centre column in the first
+   track, so these desktop-only overrides leave its grid alone.
 
-   The empty first track is stated only where the host drew a drawer
-   (data-sidebar-drawer). The Windows desktop shell keeps the host's drawer off
-   below 768 and draws its rail there instead, so keying the zero track on the
-   width alone would take the sidebar away from a window that still draws one. */
+   The zero track holds while the sidebar is out of the grid: at this width the
+   reader's reopen expands it in-grid, and a pin written whatever the sidebar's
+   state would keep that column at nothing, so the host's own track stands there. */
 @media (hover: hover) and (pointer: fine) {
-body[data-dsh-claude-style][data-dsh-claude-page-under-768] [data-dsh-claude-part~="layout-frame"][data-sidebar-drawer][data-rightbar-collapsed] {
+body[data-dsh-claude-style][data-dsh-claude-page-under-768] :is([data-sidebar-collapsed], [data-sidebar-drawer])[data-dsh-claude-part~="layout-frame"][data-rightbar-collapsed] {
   grid-template-columns: 0px minmax(0, 1fr) minmax(0, 0px) !important;
 }
-body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"]:not([data-sidebar-drawer])[data-sidebar-collapsed][data-rightbar-collapsed] {
+/* The app window folds the sidebar away when it is collapsed and leaves no rail
+   behind: the Windows caption row's mark, or the platform mark macOS writes,
+   says the page runs in that window, and a browser page never carries either. A
+   browser page keeps the host's 56px icon rail in the same column, so the two
+   shells close to different tracks. */
+html:is([data-windows-titlebar], [data-platform="darwin"]) body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"]:not([data-sidebar-drawer])[data-sidebar-collapsed][data-rightbar-collapsed] {
+  grid-template-columns: 0px minmax(0, 1fr) minmax(0, 0px) !important;
+}
+html:not(:is([data-windows-titlebar], [data-platform="darwin"])) body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"]:not([data-sidebar-drawer])[data-sidebar-collapsed][data-rightbar-collapsed] {
   grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0px) !important;
 }
 body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"][data-sidebar-drawer][data-rightbar-collapsed] {
