@@ -505,12 +505,12 @@ body[data-dsh-claude-style] .dsh-claude-ban-action-chevron {
 
 /* Narrow pages: drop the fixed left inset so the column keeps its measure
    instead of being squeezed against the right edge. */
-body[data-dsh-claude-style][data-dsh-claude-page-under-1000] .dsh-claude-ban-column {
+body[data-dsh-claude-style][data-dsh-claude-page-under-1024] .dsh-claude-ban-column {
   width: auto;
   padding: 72px 32px 80px;
 }
 
-body[data-dsh-claude-style][data-dsh-claude-page-under-1000] .dsh-claude-ban-toast {
+body[data-dsh-claude-style][data-dsh-claude-page-under-1024] .dsh-claude-ban-toast {
   right: 24px;
   max-width: calc(100% - 48px);
 }

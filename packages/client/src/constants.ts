@@ -118,7 +118,7 @@ export const INTERFACE_FONT_SIZE_ATTR = 'data-dsh-claude-interface-font-size'
 export const INTERFACE_FONT_SIZE_VAR = '--dsh-claude-interface-font-scale'
 /** Present while the page's own width — the window's over the page zoom — is at or under the width each one names (shared/page-scale.ts).
  * A stylesheet reads these where it would write a width media query, which reads the window unzoomed, so a zoomed page would keep its wide layout in a narrow page. */
-export const PAGE_UNDER_1000_ATTR = 'data-dsh-claude-page-under-1000'
+export const PAGE_UNDER_1024_ATTR = 'data-dsh-claude-page-under-1024'
 export const PAGE_UNDER_768_ATTR = 'data-dsh-claude-page-under-768'
 export const PAGE_UNDER_600_ATTR = 'data-dsh-claude-page-under-600'
 export const PAGE_UNDER_480_ATTR = 'data-dsh-claude-page-under-480'
