@@ -38,9 +38,6 @@ let order: readonly string[] = []
 /** Bumped every time the order above is replaced: the patched stores cache on it. */
 let orderVersion = 0
 
-/** True once an answer has been adopted, so a later failure keeps what is on screen. */
-let loaded = false
-
 /** Bumped when the feature is torn down: the resource is re-armed from scratch. */
 let epoch = 0
 
@@ -88,7 +85,6 @@ const resource = createHostResource<string[]>(PROVIDER_ORDER_ROUTE, adopt)
 resource.onLoaded((accepted) => {
   order = accepted
   orderVersion += 1
-  loaded = true
   for (const listener of [...listeners]) listener()
 })
 
@@ -107,11 +103,6 @@ resource.onLoaded((accepted) => {
 export function loadProviderOrder(again = false): void {
   if (again) resource.reset()
   resource.load()
-}
-
-/** Whether an order has been read; the menu asks once, and asks again only after a failure. */
-export function providerOrderLoaded(): boolean {
-  return loaded
 }
 
 /** The order in force, empty when nothing has been read or nothing was written. */
@@ -257,7 +248,6 @@ export function stopProviderOrder(): void {
   patched.clear()
   order = []
   orderVersion += 1
-  loaded = false
   resource.reset()
   listeners.clear()
 }
