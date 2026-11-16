@@ -30,4 +30,11 @@ html:not(:is([data-windows-titlebar], [data-platform="darwin"])) body[data-dsh-c
 body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"][data-sidebar-drawer][data-rightbar-collapsed] {
   grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0px) !important;
 }
+/* An expanded sidebar takes the width the host wrote for it. The app window's
+   variable carries that width and the conversion beside this sheet has already
+   rebased it; a browser page publishes no such variable, so its expanded track
+   stands as the frame's own inline columns say and this restating stays out. */
+html:is([data-windows-titlebar], [data-platform="darwin"]) body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~="layout-frame"]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])[data-rightbar-collapsed] {
+  grid-template-columns: var(--dsh-windows-sidebar-width, 280px) minmax(0, 1fr) minmax(0, 0px) !important;
+}
 }

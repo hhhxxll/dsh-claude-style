@@ -1001,6 +1001,11 @@
       "selector": "body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~=layout-frame][data-sidebar-drawer][data-rightbar-collapsed]",
       "prop": "grid-template-columns",
       "verdict": "needed"
+    },
+    "html:is([data-windows-titlebar],[data-platform=darwin]) body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~=layout-frame]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])[data-rightbar-collapsed]{grid-template-columns:var(--dsh-windows-sidebar-width, 280px) minmax(0,1fr) minmax(0,0px)!}|grid-template-columns": {
+      "selector": "html:is([data-windows-titlebar],[data-platform=darwin]) body[data-dsh-claude-style][data-dsh-claude-page-under-1024]:not([data-dsh-claude-page-under-768]) [data-dsh-claude-part~=layout-frame]:not([data-sidebar-collapsed]):not([data-sidebar-drawer])[data-rightbar-collapsed]",
+      "prop": "grid-template-columns",
+      "verdict": "needed"
     }
   }
 }
