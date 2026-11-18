@@ -209,13 +209,14 @@ card leaves unset.
 | `--dsh-claude-data-7` | literal | `#e2504f` | `#ff7b78` | `#e2504f` | `#ff7b78` | `#e2504f` | `#ff7b78` | `#e2504f` | `#ff7b78` | `#e2504f` | `#ff7b78` | `#e2504f` | `#ff7b78` | `light-dark(#e2504f, #ff7b78)` | the Models chart and legend's categorical colour 7 |
 | `--dsh-claude-data-8` | literal | `#7aae24` | `#a1d45a` | `#7aae24` | `#a1d45a` | `#7aae24` | `#a1d45a` | `#7aae24` | `#a1d45a` | `#7aae24` | `#a1d45a` | `#7aae24` | `#a1d45a` | `light-dark(#7aae24, #a1d45a)` | the Models chart and legend's categorical colour 8 |
 | `--dsh-claude-data-9` | literal | `#8b91a0` | `#a6acb8` | `#8b91a0` | `#a6acb8` | `#8b91a0` | `#a6acb8` | `#8b91a0` | `#a6acb8` | `#8b91a0` | `#a6acb8` | `#8b91a0` | `#a6acb8` | `light-dark(#8b91a0, #a6acb8)` | the Models chart and legend's categorical colour 9 |
-| `--dsh-claude-context-messages` | literal | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `light-dark(#3783f0, #64a5ff)` | context user messages, and the used-ink bar that stands before the parts arrive |
-| `--dsh-claude-context-assistant` | literal | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `light-dark(#8a6ee2, #a88eff)` | context assistant messages: the model's own words, told apart from the user's |
+| `--dsh-claude-context-messages` | literal | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `#3783f0` | `#64a5ff` | `light-dark(#3783f0, #64a5ff)` | context conversation bodies (user and assistant text), and the used-ink bar that stands before the parts arrive |
+| `--dsh-claude-context-assistant` | literal | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `#8a6ee2` | `#a88eff` | `light-dark(#8a6ee2, #a88eff)` | context reasoning: the assistant's reasoning residual, told apart from the conversation's text |
+| `--dsh-claude-context-tool-call` | literal | `#c04f8e` | `#e07ab0` | `#c04f8e` | `#e07ab0` | `#c04f8e` | `#e07ab0` | `#c04f8e` | `#e07ab0` | `#c04f8e` | `#e07ab0` | `#c04f8e` | `#e07ab0` | `light-dark(#c04f8e, #e07ab0)` | context tool calls: the assistant's invocations, told apart from the results they bring back |
 | `--dsh-claude-context-tool-result` | literal | `#2695ac` | `#4db4cc` | `#2695ac` | `#4db4cc` | `#2695ac` | `#4db4cc` | `#2695ac` | `#4db4cc` | `#2695ac` | `#4db4cc` | `#2695ac` | `#4db4cc` | `light-dark(#2695ac, #4db4cc)` | context tool results: what the tools handed back, told apart from both sides of the conversation |
-| `--dsh-claude-context-tools` | literal | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `light-dark(#df5200, #ff7333)` | context system tools: Claude Desktop's orange category |
-| `--dsh-claude-context-mcp` | literal | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `light-dark(#009e7d, #2bbe9b)` | context MCP tools: Claude Desktop's green category |
+| `--dsh-claude-context-tools` | literal | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `#df5200` | `#ff7333` | `light-dark(#df5200, #ff7333)` | context capability row (tools, skills and MCP merged): Claude Desktop's orange category |
+| `--dsh-claude-context-attachment` | literal | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `#009e7d` | `#2bbe9b` | `light-dark(#009e7d, #2bbe9b)` | context files and images extracted from any message: Claude Desktop's green category |
 | `--dsh-claude-context-system` | literal | `#b67800` | `#da950b` | `#b67800` | `#da950b` | `#b67800` | `#da950b` | `#b67800` | `#da950b` | `#b67800` | `#da950b` | `#b67800` | `#da950b` | `light-dark(#b67800, #da950b)` | context system prompt: Claude Desktop's yellow category |
-| `--dsh-claude-context-fixed` | literal | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `light-dark(#8f8f8f, #8a8a8a)` | context instruction files, skills and other context: Claude Desktop's neutral grey for the parts a turn does not grow |
+| `--dsh-claude-context-fixed` | literal | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `#8f8f8f` | `#8a8a8a` | `light-dark(#8f8f8f, #8a8a8a)` | context injection (instruction files and other attributed context): Claude Desktop's neutral grey for the parts a turn does not grow |
 | `--dsh-claude-ripple-wave` | literal | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `#3b6ef0` | `#7fa6ff` | `var(--dsw-alias-link, #3b6ef0)` | the front of a ripple in the new-conversation page's glyph field |
 | `--dsh-claude-scrollbar` | `scrollbar` | `rgba(213, 213, 213, 0.9)` | `rgba(62, 62, 62, 0.9)` | `rgba(209, 210, 213, 0.9)` | `rgba(55, 59, 64, 0.9)` | `rgba(205, 199, 186, 0.9)` | `rgba(64, 63, 59, 0.9)` | `rgba(205, 209, 205, 0.9)` | `rgba(57, 64, 60, 0.9)` | `rgba(208, 206, 213, 0.9)` | `rgba(61, 59, 64, 0.9)` | `rgba(211, 199, 200, 0.9)` | `rgba(64, 59, 61, 0.9)` | `var(--dsw-alias-border-l2)` | scrollbar thumb |
 | `--dsh-claude-scrollbar-hover` | `scrollbar-hover` | `rgba(138, 138, 138, 0.8)` | `rgba(113, 113, 113, 0.9)` | `rgba(134, 135, 138, 0.8)` | `rgba(105, 109, 115, 0.9)` | `rgba(130, 125, 113, 0.8)` | `rgba(115, 114, 109, 0.9)` | `rgba(130, 134, 130, 0.8)` | `rgba(108, 115, 110, 0.9)` | `rgba(133, 131, 138, 0.8)` | `rgba(112, 109, 115, 0.9)` | `rgba(136, 125, 126, 0.8)` | `rgba(115, 109, 112, 0.9)` | `var(--dsw-alias-label-caption)` | scrollbar thumb under the pointer |
@@ -269,8 +270,10 @@ their colour from the rung in force; the caption and the scale ends keep their
 own caption inks. Every thinking rung has one place on a single ramp between two
 ends mixed from the theme accent: the low end toward the raised surface (less
 saturated, lower contrast), the high end toward the label ink (more contrast),
-and the rung's index over the ladder's span places it. The hue starts at the
-theme accent and travels slightly toward red as the rung climbs. The switch-off
+and the rung's index over the ladder's span places it. On dark both ends keep a
+lightness floor, so every rung reads at 4.5:1 or more on the canvas whatever
+accent the reader picks. The hue starts at the theme accent and travels slightly
+toward red as the rung climbs. The switch-off
 level and the model's own default level have no strength the catalog names, so
 both keep the resting ink (`--dsw-alias-label-secondary`). The row off leaves the
 resting ink on every rung.
@@ -553,7 +556,7 @@ edit the JSON, not the table.
 | `--dsh-claude-duration-move` | `200ms` | something travelling along its own track: a fold's door, the reasoning slider's knob and fill, a hint moving from one colour disc to the next |
 | `--dsh-claude-duration-count` | `220ms` | a session number counting to its new reading |
 | `--dsh-claude-duration-slide` | `240ms` | the segmented controls' sliding highlight, a sidebar icon's quarter turn, the wording box taking the width of the words arriving, and streamed content sliding up from the bottom edge |
-| `--dsh-claude-duration-fade` | `300ms` | a slow cross-fade: the theme flip, the titlebar tabs' hover reveal, the reasoning knob's glow, a placeholder handing its place to what it stood for |
+| `--dsh-claude-duration-fade` | `300ms` | a slow cross-fade: the theme flip, the reasoning knob's glow, a placeholder handing its place to what it stood for |
 | `--dsh-claude-duration-column` | `300ms` | a column taking or giving up width beside the chat: the conversation's details rail opening or closing, and the chat's own inset following it |
 | `--dsh-claude-duration-bounce` | `350ms` | a switch's knob travelling across with its double bounce |
 | `--dsh-claude-duration-flight` | `400ms` | the sent message flying from the composer to its row |
