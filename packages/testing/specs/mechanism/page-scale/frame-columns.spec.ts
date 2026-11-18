@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { SIDEBAR_HANDLE_SELECTOR, SIDEBAR_SLOT_SELECTOR } from '@dsh-claude-style/contracts/dom'
-import { inPageColumns, inPageLength, installFrameColumns } from '@dsh-claude-style/client/pure'
+import { inPageColumns, inPageLength, installFrameColumns, sidebarDefaultWidth } from '@dsh-claude-style/client/pure'
 import { attach } from '../../fixtures/host-markup'
 import { surfaceAttribute } from '../../fixtures/surface'
 import { after, drawnAt, drawnScale, resetPage, settle } from './drawn-page'
@@ -23,6 +23,14 @@ const FRAME_PART = 'layout-frame'
 const SIDEBAR_ROOT_PART = 'sidebar-root'
 /** The record this rule keeps on a frame it carried, read from the surface table. */
 const CARRY_ATTRIBUTE = surfaceAttribute('skin.frame-columns')
+
+/**
+ * The sidebar's default width as the page lays it out at the scale these tests
+ * draw at. It comes from the skin's own rebase (280px stands at the host
+ * contract's minimum) rather than from a number written here, so a change to
+ * either moves both the rule and its expectation together.
+ */
+const SIDEBAR_AT_DEFAULT = `${Math.round(Number.parseFloat(sidebarDefaultWidth('280px')!) / 1.25 * 100) / 100}px`
 
 beforeEach(async () => { await page.viewport(1280, 1000) })
 afterEach(resetPage)
@@ -86,7 +94,7 @@ test('the frame\'s columns are laid out in the page\'s own pixels', async () => 
   const frame = hostFrame('280px 500px 400px')
   installed()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px 400px 320px')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} 400px 320px`)
 })
 
 test('a frame whose right column is closed carries its sidebar the same way', async () => {
@@ -94,7 +102,7 @@ test('a frame whose right column is closed carries its sidebar the same way', as
   const frame = hostFrame('280px minmax(0px, 1fr) minmax(0px, 0px)')
   installed()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px minmax(0px, 1fr) minmax(0px, 0px)')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} minmax(0px, 1fr) minmax(0px, 0px)`)
 })
 
 test('the narrow frame keeps the host grid through viewport and collapse-attribute ordering', async () => {
@@ -105,8 +113,8 @@ test('the narrow frame keeps the host grid through viewport and collapse-attribu
     const sidebar = hostSidebar('280px')
     const rule = installed()
     await settle()
-    expect(columnsOf(frame)).toBe('211.2px minmax(0px, 1fr) minmax(0px, 0px)')
-    expect(sidebar.style.width).toBe('211.2px')
+    expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} minmax(0px, 1fr) minmax(0px, 0px)`)
+    expect(sidebar.style.width).toBe(SIDEBAR_AT_DEFAULT)
     await page.viewport(640, 900)
     rule.settle()
     for (const written of [
@@ -133,14 +141,14 @@ test('the record stands on the frame, so a second copy of the rule reads it too'
   const frame = hostFrame('280px 500px 400px')
   installed()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px 400px 320px')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} 400px 320px`)
   // A hot reload mounts the new module before the old one is torn down: the
   // second copy reads the same frame, and must not divide what the first wrote.
   const second = installFrameColumns({ scale: drawnScale })
   after(second.stop)
   second.settle()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px 400px 320px')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} 400px 320px`)
   expect(frame.hasAttribute(CARRY_ATTRIBUTE)).toBe(true)
 })
 
@@ -149,7 +157,7 @@ test('the scale changing under a carried frame reads the host\'s own numbers aga
   const frame = hostFrame('280px minmax(0px, 1fr) minmax(0px, 0px)')
   const rule = installed()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px minmax(0px, 1fr) minmax(0px, 0px)')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} minmax(0px, 1fr) minmax(0px, 0px)`)
   drawnAt(0.8)
   rule.settle()
   await settle()
@@ -179,7 +187,7 @@ test('a frame mounted after the rule runs is found and converted', async () => {
   await settle()
   const frame = hostFrame('280px 500px 400px')
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px 400px 320px')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} 400px 320px`)
 })
 
 test('a right column toggled in a session-sized batch is carried before that batch paints', async () => {
@@ -209,7 +217,7 @@ test('the teardown hands the host its own numbers back', async () => {
   const frame = hostFrame('280px 500px 400px')
   const rule = installFrameColumns({ scale: drawnScale })
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px 400px 320px')
+  expect(columnsOf(frame)).toBe(`${SIDEBAR_AT_DEFAULT} 400px 320px`)
   rule.stop()
   await settle()
   expect(columnsOf(frame)).toBe('264px 500px 400px')
@@ -224,35 +232,42 @@ test('one pixel length is divided by the page\'s scale, and anything else is lef
   expect(inPageLength('', 1.25)).toBe(null)
 })
 
+/** The frame and the sidebar side of it, mounted at the host's own default width. */
+function hostDefault() {
+  return {
+    frame: hostFrame(`280px minmax(0px, 1fr) minmax(0px, 0px)`),
+    sidebar: hostSidebar('280px'),
+    handle: hostHandle('280px'),
+  }
+}
+
+/** Every box the sidebar's column stands for answers at one width. */
+function expectSidebarAt(mounted: ReturnType<typeof hostDefault>, width: string) {
+  expect(columnsOf(mounted.frame)).toBe(`${width} minmax(0px, 1fr) minmax(0px, 0px)`)
+  expect(mounted.sidebar.style.width).toBe(width)
+  expect(mounted.handle.style.left).toBe(width)
+}
+
 test('the sidebar\'s own box and its handle stand at the width of the column they belong to', async () => {
   drawnAt(1.25)
-  const frame = hostFrame('280px minmax(0px, 1fr) minmax(0px, 0px)')
-  const sidebar = hostSidebar('280px')
-  const handle = hostHandle('280px')
+  const mounted = hostDefault()
   installed()
   await settle()
-  expect(columnsOf(frame)).toBe('211.2px minmax(0px, 1fr) minmax(0px, 0px)')
-  expect(sidebar.style.width).toBe('211.2px')
-  expect(handle.style.left).toBe('211.2px')
+  expectSidebarAt(mounted, SIDEBAR_AT_DEFAULT)
 })
 
 test('the host\'s own default sidebar width is laid out at the contract minimum, at the scale too', async () => {
   drawnAt(1)
-  const frame = hostFrame('280px minmax(0px, 1fr) minmax(0px, 0px)')
-  const sidebar = hostSidebar('280px')
-  const handle = hostHandle('280px')
+  const mounted = hostDefault()
   const rule = installed()
   await settle()
-  expect(columnsOf(frame)).toBe('264px minmax(0px, 1fr) minmax(0px, 0px)')
-  expect(sidebar.style.width).toBe('264px')
-  expect(handle.style.left).toBe('264px')
+  // At the page's own scale the rebase alone answers: the contract minimum.
+  expectSidebarAt(mounted, '264px')
   drawnAt(1.25)
   rule.settle()
   await settle()
-  // 264/1.25, rounded to two decimals by the carry.
-  expect(columnsOf(frame)).toBe('211.2px minmax(0px, 1fr) minmax(0px, 0px)')
-  expect(sidebar.style.width).toBe('211.2px')
-  expect(handle.style.left).toBe('211.2px')
+  // The same number divided by the page's scale, rounded to two decimals by the carry.
+  expectSidebarAt(mounted, SIDEBAR_AT_DEFAULT)
 })
 
 test('a sidebar dragged away from the default keeps its width', async () => {
@@ -288,14 +303,14 @@ test('a sidebar collapsed and opened again at the same width is carried again', 
   const sidebar = hostSidebar('280px')
   installed()
   await settle()
-  expect(sidebar.style.width).toBe('211.2px')
+  expect(sidebar.style.width).toBe(SIDEBAR_AT_DEFAULT)
   // The collapsed rail drops the width; reopening writes the host's own number
   // again, which is the one the record held before the collapse.
   sidebar.style.removeProperty('width')
   await settle()
   sidebar.style.width = '280px'
   await settle()
-  expect(sidebar.style.width).toBe('211.2px')
+  expect(sidebar.style.width).toBe(SIDEBAR_AT_DEFAULT)
 })
 
 test('the teardown hands the sidebar and its handle their own numbers back', async () => {
@@ -304,7 +319,7 @@ test('the teardown hands the sidebar and its handle their own numbers back', asy
   const handle = hostHandle('280px')
   const rule = installFrameColumns({ scale: drawnScale })
   await settle()
-  expect(sidebar.style.width).toBe('211.2px')
+  expect(sidebar.style.width).toBe(SIDEBAR_AT_DEFAULT)
   rule.stop()
   await settle()
   expect(sidebar.style.width).toBe('264px')

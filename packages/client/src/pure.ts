@@ -142,6 +142,7 @@ export { installSessionContextMenu } from './features/session-actions/context-me
 export { createUnreadVisitTracker, createUnreadWriter, setUnreadMark } from './features/manual-unread/state'
 export { UnreadRowMark, unreadRowSessionId } from './features/manual-unread/row-mark'
 export { default as MANUAL_UNREAD_SHEET } from './features/manual-unread/manual-unread.css?raw'
+export { default as TURN_NAV_SHEET } from './features/turn-nav/turn-nav.css?raw'
 
 export { createComposerResponsive } from './features/composer/responsive'
 export { composerViewportGap } from './features/composer/visual-viewport'
