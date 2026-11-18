@@ -337,10 +337,8 @@ body[data-dsh-claude-style] [data-dsh-claude-account-menu] {
      18px such a widget crosses on the way in: this card's own 6px padding and
      1px border on both sides, and the embed wrapper's 2px inset on both sides.
      The row remains the floor for a footer without a wide entry, and the page
-     bound keeps a wide footer from carrying the card past the window.
-     The row's own contribution is capped: past 200px the columns were painted
-     and never read. */
-  width: max(min(var(--dsh-claude-account-width, 260px), 200px), calc(var(--dsh-claude-account-footer-width, 0px) + 18px));
+     bound keeps a wide footer from carrying the card past the window. */
+  width: max(var(--dsh-claude-account-width, 260px), calc(var(--dsh-claude-account-footer-width, 0px) + 18px));
   min-width: 0;
   max-width: min(340px, calc(var(--dsh-claude-page-width, 100vw) - 16px));
   box-sizing: border-box;
