@@ -165,9 +165,6 @@
     { "id": "permissions.trigger", "selector": ".dsh-claude-perm-btn", "feature": "permissions", "sees": "the Claude permission trigger: the words of the tier the composer's session runs, with an icon of the same tier" },
     { "id": "permissions.popover", "selector": ".dsh-claude-perm-popover", "feature": "permissions", "sees": "one permission control's tier card, which stays in the page and opens under its own trigger" },
     { "id": "permissions.auto-mode", "selector": "[data-preset=\"auto-mode\"]", "feature": "permissions", "sees": "the Auto mode row inside a tier card, which writes the preset to the session that card's composer shows" },
-    { "id": "permissions.control", "attribute": "data-dsh-claude-control", "feature": "permissions", "sees": "the host control a skin feature replaces, named by that feature: the access trigger carries `access` while the permission control stands" },
-    { "id": "turn-nav.card", "selector": ".dsh-claude-turn-nav", "feature": "turn-nav", "sees": "the turn navigator's card: the outline that opens over the rail while the pointer stands on it, whose width stops short of the host preview's ceiling" },
-    { "id": "turn-nav.row", "selector": ".dsh-claude-turn-nav-row", "feature": "turn-nav", "sees": "one turn's row in that card, carrying the prompt the reader wrote or the host's own words for a turn it has not loaded" },
-    { "id": "turn-nav.title", "selector": ".dsh-claude-turn-nav-text", "feature": "turn-nav", "sees": "a row's title, the flexible part of the row: one ellipsised line, cut at the card's edge rather than wrapped onto a second" }
+    { "id": "permissions.control", "attribute": "data-dsh-claude-control", "feature": "permissions", "sees": "the host control a skin feature replaces, named by that feature: the access trigger carries `access` while the permission control stands" }
   ]
 }

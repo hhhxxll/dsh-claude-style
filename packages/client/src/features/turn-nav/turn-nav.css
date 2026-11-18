@@ -102,16 +102,12 @@ body[data-dsh-claude-style] .dsh-claude-turn-nav-row[data-current] .dsh-claude-t
 /* The card: the shared shell, laid over the rail by turn-nav.ts from inside the
    rail's slot, so it counts as the conversation pane under the pointer. It
    fades in and out in place — the shell's rise would carry the rows off their
-   marks.
-   The width sits below the host preview's 300px ceiling: a turn's title is one
-   ellipsised line, so past the point where the longest of them runs out the
-   extra columns are painted and never read — 248px leaves that line room to
-   breathe while the card stays clear of the conversation it stands over. */
+   marks. */
 body[data-dsh-claude-style] .dsh-claude-turn-nav,
 body[data-dsh-claude-style] .dsh-claude-turn-nav[data-open="true"] {
   position: absolute;
   left: auto;
-  width: 248px;
+  width: 288px;
   max-width: calc(var(--dsh-claude-page-width, 100vw) - 16px);
   transform: none;
   transition: opacity var(--dsh-claude-timing-feedback);
