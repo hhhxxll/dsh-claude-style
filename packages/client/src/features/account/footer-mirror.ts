@@ -113,9 +113,6 @@ export function createFooterMirror(options: {
         continue
       }
       entry.removeAttribute(FOOTER_SEAT_ATTR)
-      // A panel that stopped being one (a plugin unmounted its dialog) keeps no
-      // mark: the mark alone keeps the node out of the popover and the hiding.
-      entry.removeAttribute('data-dsh-claude-footer-overlay')
       const block = entry.tagName === 'SECTION'
       if (block) {
         // A section is the plugin's own block laid out for the sidebar — a
@@ -134,10 +131,9 @@ export function createFooterMirror(options: {
       const all = entry.querySelectorAll('*')
       for (let j = 0; j < all.length; j++) {
         const el = all[j]
+        if (el.hasAttribute('data-dsh-claude-footer-overlay')) continue
         const overlay = isOverlay(el) || isFixedPanelForSync(el, read)
-        // The mark follows what the node is now, in both directions: a stale one
-        // hides nothing, a missing one flattens a fixed panel to 0×0.
-        el.toggleAttribute('data-dsh-claude-footer-overlay', overlay)
+        if (overlay) el.setAttribute('data-dsh-claude-footer-overlay', '')
       }
       markFooterHiddenBranches(entry)
     }

@@ -1,8 +1,0 @@
-{
-  "group": "fixes",
-  "order": 40,
-  "at": "2026-10-30",
-  "external": false,
-  "zh": "修复页脚接管把插件挂的浮层面板压成 0×0 的问题，Remote 工作台这类页脚条目里带固定面板的插件此前打不开、只留一个空白缺口，现在正常弹出。",
-  "en": "Fix the footer takeover flattening a plugin's floating panel to a 0×0 box, so a footer entry carrying a fixed panel such as the Remote workbench reveals its panel instead of a blank gap."
-}
