@@ -325,7 +325,10 @@ zero once it does not, so the list starts at the top and scrolls to its end.
 **The conversation details rail.** The rail is the skin's own fixed column
 against the conversation column's right edge: 320px wide, a 16px left inset
 and one scroll inside, opened and retreated by the column's width (a 1360px window with an 860px column to open, 1180px or a 760px column to
-Retreat) and squeezing the chat while it stands. It starts under the conversation
+Retreat) and squeezing the chat while it stands. It reads the conversation
+column's own canvas (`--dsh-claude-canvas`), so the rail and the chat stand on
+one ground; the hairline between them is the only division and wears
+`--dsw-alias-border-l1`, the same edge as the sidebar's split. It starts under the conversation
 header: the header keeps the column's whole width, so its title and controls
 stand above the rail, and the body under it gives the rail its 320px. Its floor
 is the conversation column's own, or the bottom panel's top edge while that
@@ -354,8 +357,9 @@ division lines. A section heading is 13/20 in the regular weight and stands on a
 hairline of its own; the primary ink goes to headings, row titles, the occupancy
 figure, the share column and a figure's value. Labels take the secondary ink; a
 row's detail, the token column and the room left take the tertiary one. The small
-size, 11.5/16, is kept for a row's trailing state, the file-list fold control and
-the legend's caption. Sections use 16px vertical insets and a hairline on their
+size, 11.5/16, is kept for a row's trailing state, the file-list fold control,
+the legend's caption and the compact request, which stands at the reading line's
+own height beside the distance's words. Sections use 16px vertical insets and a hairline on their
 top edge, and lengths stay on the 4px grid.
 
 Each section is an independent native disclosure with keyboard activation and a
