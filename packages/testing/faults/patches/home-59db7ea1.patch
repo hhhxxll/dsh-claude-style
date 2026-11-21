@@ -6,7 +6,7 @@ diff --git a/packages/client/src/features/home/heat-tip.ts b/packages/client/src
    const centred = cellBox.left + cellBox.width / 2 - width / 2
    const left = Math.min(Math.max(centred, gridBox.left), gridBox.right - width)
 -  // The pill stands above its cell, whatever room the cell holds below it.
--  const side: HeatTipPlacement['side'] = 'above'
+-  const side = 'above' as HeatTipPlacement['side']
 +  const above = cellBox.top - gridBox.top
 +  const below = gridBox.bottom - cellBox.bottom
 +  // Keep the pill above unless the lower side has room.

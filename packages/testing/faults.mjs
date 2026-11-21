@@ -146,12 +146,13 @@ function judge(dir, fault, suite, cleanBehaviour) {
   const selection = wide || features.length === 0 ? [] : ['--feature', features.join(',')]
   const hasCases = features.some((name) => (FEATURE_CASES[name] ?? []).length > 0)
   const listed = suite === 'new' && browserHalf ? run(dir, 'packages/testing/stand-in.mjs', ['--list', ...selection]) : null
+  if (listed !== null && listed.code !== 0) console.log(`  ${fault.id}: the coverage list refused (exit ${listed.code}): ${listed.output.split('\n').slice(-3).join(' | ')}`)
   if (listed !== null && listed.code === 0 && (listed.output.trim() !== '' || hasCases)) {
     const build = run(dir, 'scripts/build/build.mjs', [])
     if (build.code !== 0) {
       red.push(`build (${build.output.split('\n').find((line) => /error|refus/i.test(line)) ?? 'failed'})`)
     } else {
-      run(dir, 'packages/testing/stand-in.mjs', [...BEHAVIOUR_JOBS, ...selection])
+      const lane = run(dir, 'packages/testing/stand-in.mjs', [...BEHAVIOUR_JOBS, ...selection])
       const report = runsPath(dir, 'behaviour', 'report.json')
       // A behaviour test that already fails on the untouched copy is red for
       // its own reason, and saying the fault was caught by it would credit the
@@ -165,6 +166,12 @@ function judge(dir, fault, suite, cleanBehaviour) {
       if (fs.existsSync(installation)) red.push(...(JSON.parse(fs.readFileSync(installation, 'utf8')).failedChecks ?? [])
         .filter((label) => !cleanBehaviour.has(`installation/${label}`))
         .map((label) => `installation/${label}`))
+      // A lane that reported nothing judged nothing: say so instead of a MISS
+      // that looks like a spec gap.
+      if (!fs.existsSync(report) && !fs.existsSync(installation)) {
+        console.log(`  ${fault.id}: the stand-in lane reported nothing (exit ${lane.code})`)
+        for (const line of lane.output.split('\n').slice(-6)) console.log(`    ${line}`)
+      }
     }
   }
   // A spec file that no longer loads — or a build whose type check fails over the
