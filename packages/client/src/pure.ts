@@ -29,7 +29,7 @@ export { createRevealScanner } from './features/chat-reveal/reveal-diff'
 export { createChatRevealEngine } from './features/chat-reveal/reveal-engine'
 export { CHAT_REVEAL_ACTIVE_LIMIT, CHAT_REVEAL_MS, createRevealState } from './features/chat-reveal/reveal-params'
 export type { RevealRun, RevealSnapshot, RevealState } from './features/chat-reveal/reveal-params'
-export { countProcessItems, summaryForm, summaryParts, summarySeparator, summaryText } from './features/chat-fold/process-summary'
+export { countProcessItems, createProcessSummary, PROCESS_SUMMARY_ATTR, PROCESS_SUMMARY_CLASS, PROCESS_SUMMARY_REPLACED_ATTR, summaryForm, summaryParts, summarySeparator, summaryText } from './features/chat-fold/process-summary'
 export {
   CHAT_DRAFT_HANDOFF_AT, CHAT_FLIGHT_MS, CHAT_LANDING_MS, CHAT_MAX_TEXT_LAYERS, CHAT_MORPH_END, CHAT_RISE_DAMPING, CHAT_RISE_OMEGA, CHAT_SHAPE_SAMPLES,
   chatSendCornerRadius, chatSendMorphProgress, chatSendRiseProgress, chatSendShadowSpread, chatSendSpringProgress,
@@ -81,7 +81,6 @@ export { currentRate, forgetRates, formatCountdown } from './features/peakrate/s
 export { keepFlowChildMark } from './features/sodium/flow-items'
 export { SODIUM_MEMBERS } from './features/sodium/members'
 export { matchesAdapterSheet } from './features/sodium/sodium-engine'
-export { versionAtLeast } from './features/sodium/version'
 export { bootReplaced, nextPollState, PROBE_DOWN, probeFromBoot, RESTART_MAX_POLLS, RESTART_POLL_MS, RESTART_SETTLE_MS, restartArrived, troubleOf } from './features/restart/restart-probe'
 export type { RestartProbe, RestartTrouble } from './features/restart/restart-probe'
 export { createPanelPoller } from './features/session-panel/panel-poller'
@@ -143,9 +142,6 @@ export { install as installSidebarStatus } from './features/sidebar-status/sideb
 export { default as SIDEBAR_STATUS_SHEET } from './features/sidebar-status/sidebar-status.css?raw'
 export { default as SIDEBAR_BASE_SHEET } from './theme/sidebar.css?raw'
 export { installSessionContextMenu } from './features/session-actions/context-menu'
-export { createUnreadVisitTracker, createUnreadWriter, setUnreadMark } from './features/manual-unread/state'
-export { UnreadRowMark, unreadRowSessionId } from './features/manual-unread/row-mark'
-export { default as MANUAL_UNREAD_SHEET } from './features/manual-unread/manual-unread.css?raw'
 
 export { createComposerResponsive } from './features/composer/responsive'
 export { composerViewportGap } from './features/composer/visual-viewport'
@@ -155,4 +151,5 @@ export { default as composerResponsiveCss } from './features/composer/responsive
 export { default as composerModelCss } from './features/model/model-picker.css?raw'
 export { default as composerVarsCss } from './features/composer/vars.css?raw'
 export { default as composerSwappingCss } from './shared/swapping-text.css?raw'
+export { default as THIRD_PARTY_SHEET } from './theme/third-party.css?raw'
 export { setSwappingText, releaseSwappingText } from './shared/swapping-text'

@@ -2,9 +2,6 @@
   "about": "The skin's own page surface as the specs reach it (D92): every name a spec reads off an element the skin draws — a class, an attribute — stands here once, under a stable id, with what the reader sees there. A rename in the skin is one line of this file; lint holds every name to a literal the browser half writes and every entry to a spec that reads it.",
   "surface": [
     { "id": "width-handle.rest", "attribute": "data-dsh-claude-handle-rest", "feature": "width-handle", "sees": "the conversation width handle whose bar is up because the pointer has rested on it" },
-    { "id": "manual-unread.row", "attribute": "data-dsh-claude-manual-unread", "feature": "manual-unread", "sees": "a profile-persisted manual reminder independent of native session status" },
-    { "id": "manual-unread.marker", "selector": ".dsh-claude-manual-unread-marker", "feature": "manual-unread", "sees": "the decorative trailing manual reminder dot, yielding to active native status" },
-    { "id": "manual-unread.description", "selector": ".dsh-claude-manual-unread-description", "feature": "manual-unread", "sees": "the localized accessible description referenced by manually unread session rows" },
     { "id": "model.release-tag", "selector": ".dsh-claude-model-tag", "feature": "model", "sees": "the secondary model release tag, which yields before the model identity in tight toolbars" },
     { "id": "composer.frame", "attribute": "data-dsh-claude-composer-frame", "feature": "composer", "sees": "the structurally verified main native phase frame owned by the active composer; only its active phase clips accidental outer scrolling while the inner transcript keeps its native scroll" },
     { "id": "composer.responsive-toolbar", "attribute": "data-dsh-claude-composer-toolbar", "feature": "composer", "sees": "the actual composer toolbar whose measured height anchors send and stop controls" },
@@ -106,6 +103,7 @@
     { "id": "header-band.row", "attribute": "data-dsh-header-row", "feature": "header-band", "sees": "the row the pass raised to the caption row's line, carried while the title stands there" },
     { "id": "header-band.row-lift", "attribute": "data-dsh-header-row", "property": "--dsh-header-band-row-lift", "feature": "header-band", "sees": "the rise the row takes under the caption row's line, written only while the title stands in that row" },
     { "id": "header-band.top", "attribute": "data-dsh-header-band", "property": "--dsh-header-band-top", "feature": "header-band", "sees": "the header's own top inset once it has closed around the row the title left" },
+    { "id": "header-band.rightbar-open", "attribute": "data-dsh-header-rightbar-open", "feature": "header-band", "sees": "written on the layout frame while the visible session's right panel is open, so the header's collapse proxy shows for that session alone" },
     { "id": "effort.particle", "selector": ".dsh-claude-effort-matrix-canvas", "feature": "effort", "sees": "the field of dots the strongest rung draws: one canvas, every dot twinkling on its own phase under a stream of light" },
     { "id": "effort.track", "selector": ".dsh-claude-effort-track", "feature": "effort", "sees": "the slider's track: the groove the reader drags or clicks to pick a level, one stop per effort" },
     { "id": "effort.knob", "selector": ".dsh-claude-effort-knob", "feature": "effort", "sees": "the slider's knob: the handle that rides the track and rests on the level in force" },

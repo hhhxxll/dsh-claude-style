@@ -29,14 +29,14 @@ export async function setup(t, { status, list }) {
     let listNow = initialList
     const uiSession = {
       current: { value: { key: 'a' }, subscribe: () => () => {} },
-      sessionStatus: { getSnapshot: () => statusNow, subscribe: subscribe('status') },
     }
+    const sessionStatus = { getSnapshot: () => statusNow, subscribe: subscribe('status') }
     const sessions = {
       list: { getSnapshot: () => listNow, subscribe: subscribe('list') },
       binding: () => null,
       refresh: () => Promise.resolve(),
     }
-    const services = { uiSession, sessions }
+    const services = { uiSession, 'uiSession.sessionStatus': sessionStatus, sessions }
     const originalGet = window.__ctxOriginalGet ?? window.__ctx.get.bind(window.__ctx)
     window.__ctxOriginalGet = originalGet
     window.__ctx.get = (name) => Object.hasOwn(services, name) ? services[name] : originalGet(name)
@@ -72,6 +72,12 @@ export async function setup(t, { status, list }) {
   await t.settle()
   return {
     posts,
+    /** Wait until the route has recorded `count` posts: a slow runner's fetch lands past any fixed pause. */
+    async waitPosts(count, timeoutMs = 8000) {
+      const deadline = Date.now() + timeoutMs
+      while (posts.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50))
+      return posts
+    },
     async status(next, waitMs = 450) {
       await t.page.evaluate((entries) => window.__soundHost.setStatus(entries), next)
       if (waitMs > 0) await t.page.waitForTimeout(waitMs)

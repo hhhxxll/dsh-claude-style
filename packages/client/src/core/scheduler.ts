@@ -40,7 +40,6 @@ export interface Handles {
   sidebarPeek: FeatureHandle
   sidebarStatus: FeatureHandle
   sessionActions: FeatureHandle
-  manualUnread: FeatureHandle
   sidebarEntries: FeatureHandle
   turnNav: FeatureHandle
   restart: FeatureHandle
