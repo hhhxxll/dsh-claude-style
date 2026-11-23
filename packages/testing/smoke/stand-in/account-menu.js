@@ -11,6 +11,11 @@
   var menuViewport = null
   var menuSizer = null
   var hostRowsHtml = ''
+  // The reveal mark the skin writes, read from the surface table; the hold's
+  // observer takes it back down while the placement is held.
+  var readyMark = null
+  var revealHold = null
+  var holdWasSet = false
   /**
    * The host's own placement: the card sits above its trigger, by its height.
    * The host's rows are its own sizing, so the height it adds up for them is
@@ -27,6 +32,29 @@
     menu.style.top = Math.round(row.top - height * hostScale() - 6) + 'px'
     window.__hostMenuTops.push({ at: Math.round(performance.now()), top: menu.style.top })
   }
+  // A held placement keeps the anchor moving the way a sidebar reflow does:
+  // every placement the host writes and the skin corrects follows it, so the
+  // card's top never reads the same twice and the skin's reveal wait runs to
+  // its bound. The behaviour spec crosses the pointer inside that window,
+  // while the card is mounted but still unpainted. The step advances once per
+  // frame, so a resize callback placing twice in one frame cannot land the
+  // watchdog on the same value two reads running. While the hold stands, the
+  // reveal mark is taken back down as soon as it is written, so the unpainted
+  // window lasts the hold's whole duration on every runner's clock, and the
+  // release hands the mark back once the placement stands still.
+  var heldFrame = 0
+  function heldPlacement() {
+    if (!menu || !window.__holdHostMenuPlacement) {
+      if (accountTrigger) accountTrigger.style.transform = ''
+      if (menu && menu.isConnected && holdWasSet && readyMark !== null) menu.setAttribute(readyMark, '')
+      return
+    }
+    holdWasSet = true
+    heldFrame += 1
+    accountTrigger.style.transform = 'translateY(' + (heldFrame % 2 ? 2 : 0) + 'px)'
+    placeHostMenu()
+    requestAnimationFrame(heldPlacement)
+  }
   /** How much larger than its own pixels the page draws a box: the reader's page zoom. */
   function hostScale() {
     return accountTrigger.getBoundingClientRect().height / accountTrigger.offsetHeight
@@ -37,11 +65,15 @@
   }
   function closeHostMenu() {
     if (menuSizer) { menuSizer.disconnect(); menuSizer = null }
+    if (revealHold) { revealHold.disconnect(); revealHold = null }
     if (menu && menu.parentElement) menu.parentElement.removeChild(menu)
     menu = null
     menuViewport = null
     // The host reports the menu state on its trigger (ui-primitives' Menu).
-    if (accountTrigger) accountTrigger.setAttribute('aria-expanded', 'false')
+    if (accountTrigger) {
+      accountTrigger.setAttribute('aria-expanded', 'false')
+      accountTrigger.style.transform = ''
+    }
   }
   function openHostSettingsDialog() {
     var area = document.querySelector('[data-dsh-claude-part~="settings-area"]')
@@ -89,24 +121,15 @@
     // The host's shared menu card carries this material marker (ui-primitives'
     // Menu), which is what the skin's card rules are keyed on.
     menu.setAttribute('data-menu-material', '')
-    // The host's portal: fixed to the window, placed from the trigger's box.
+    // The host's portal: fixed to the window, placed from the trigger's box,
+    // and tied to its trigger through the anchor name on the trigger's wrapper.
     menu.style.position = 'fixed'
+    menu.style.setProperty('position-anchor', accountTrigger.parentElement.style.getPropertyValue('anchor-name'))
     menuViewport = document.createElement('div')
     menuViewport.className = '_viewport_smoke_1'
     menuViewport.setAttribute('role', 'presentation')
     menu.appendChild(menuViewport)
     fillHostRows()
-    // The host places the card from its own geometry when it mounts it, and
-    // re-places it on the frame after its list changes (measured on the real
-    // menu: the skin's container lands a frame after the mount, the card grows,
-    // and the host follows one frame later). __hostMenuTops records every
-    // placement so the probe can tell the frames apart.
-    window.__hostMenuTops = []
-    placeHostMenu()
-    if (typeof ResizeObserver === 'function') {
-      menuSizer = new ResizeObserver(function () { requestAnimationFrame(placeHostMenu) })
-      menuSizer.observe(menu)
-    }
     menu.addEventListener('click', function (e) {
       var item = e.target && e.target.closest ? e.target.closest('button[role="menuitem"]') : null
       if (!item) return
@@ -114,6 +137,30 @@
       closeHostMenu()
     })
     document.body.appendChild(menu)
+    // The host places the card from its own geometry when it mounts it, and
+    // re-places it on the frame after its list changes (measured on the real
+    // menu: the skin's container lands a frame after the mount, the card grows,
+    // and the host follows one frame later). The first placement lands with
+    // the portal in the document, so the card carries its top from the mount
+    // frame. __hostMenuTops records every placement so the probe can tell the
+    // frames apart.
+    window.__hostMenuTops = []
+    heldFrame = 0
+    holdWasSet = false
+    placeHostMenu()
+    requestAnimationFrame(heldPlacement)
+    // The hold keeps the card unpainted: the reveal mark the skin writes at
+    // its bound is taken back down while the flag stands, so the window is
+    // the hold's duration rather than ten frames of the runner's clock.
+    readyMark = window.SMOKE_SURFACE.find(function (entry) { return entry.id === 'account.ready' }).attribute
+    revealHold = new MutationObserver(function () {
+      if (menu && window.__holdHostMenuPlacement && menu.hasAttribute(readyMark)) menu.removeAttribute(readyMark)
+    })
+    revealHold.observe(menu, { attributes: true, attributeFilter: [readyMark] })
+    if (typeof ResizeObserver === 'function') {
+      menuSizer = new ResizeObserver(function () { requestAnimationFrame(placeHostMenu) })
+      menuSizer.observe(menu)
+    }
   })
   // The host's Menu keyboard walk: every button in the list is reachable with
   // the direction keys, our injected rows included.
