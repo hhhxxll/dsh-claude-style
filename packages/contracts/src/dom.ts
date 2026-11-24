@@ -301,6 +301,13 @@ export const FOREGROUND_SELECTOR = `${MODAL_DIALOG_SELECTOR}, [role="menu"]`
 /** The host's menu card and its list, which the skin injects a row into. */
 export const MENU_ROLE_SELECTOR = '[role="menu"]'
 /**
+ * A host menu card with a search field (ui-primitives Menu.tsx, since
+ * 0.2.3-alpha.1): the card answers `data-menu-popup` instead of `role="menu"`,
+ * which moves to the inner row container. The card itself is still the element
+ * carrying the inline `position-anchor`, so the anchor pair tells the two apart.
+ */
+export const MENU_POPUP_SELECTOR = '[data-menu-popup]'
+/**
  * The tie between a host menu trigger and its portaled card (ui-primitives
  * Menu.tsx): the Menu names an anchor through an inline `anchor-name` on the
  * wrapper around its trigger, or on the element its `anchorRef` holds, and the
@@ -351,6 +358,17 @@ export const RIGHTBAR_COLUMN_SELECTOR = '[data-rightbar-col]'
  * a column, so it takes the floor from every column standing above it.
  */
 export const BOTTOM_PANEL_SELECTOR = '[data-dsh-bottom-panel]'
+/**
+ * The host's session panel beside the transcript (`dsh-client-ui-session-panel`):
+ * the element stands only while the panel shows, docked or as an overlay, and
+ * its value names which.
+ */
+export const SESSION_PANEL_SELECTOR = '[data-session-panel]'
+/** One section of the host's session panel, valued with the section's registration id (D113). */
+export const SESSION_PANEL_SECTION_ATTRIBUTE = 'data-session-panel-section'
+export const SESSION_PANEL_SECTION_SELECTOR = `[${SESSION_PANEL_SECTION_ATTRIBUTE}]`
+/** A section's trailing actions slot in the host's session panel: the seat the skin's folded summary readings register into (D113). */
+export const SESSION_PANEL_ACTIONS_SLOT_SELECTOR = '[data-slot="conversation.session.panel.section.actions"]'
 /** The right panel publishes its expanded state before the frame starts its width transition. */
 export const RIGHTBAR_OPEN_ATTRIBUTE = 'data-sidebar-right-open'
 /** The panel chrome strip's own collapse control; present only while the panel is open. */
@@ -426,6 +444,8 @@ export const PLUGIN_SHEET_SELECTOR = 'style[data-plugin]'
 export const PLUGIN_SHEET_OWNER_ATTRIBUTE = 'data-plugin'
 export const PLUGIN_SHEET_PATH_ATTRIBUTE = 'data-plugin-css'
 export const PLUGIN_STYLE_PATH_ATTRIBUTE = 'data-path'
+/** The sheet dsh-rewind's browser half tags with its package name while it runs, read to hand the rewind write actions over (D111). */
+export const REWIND_PEER_SHEET_SELECTOR = 'style[data-plugin="dsh-rewind-plugin"]'
 
 /* ---------- a plugin's footer control ---------- */
 /** Plugin-owned footer naming lets the skin find update controls without hashed class names. */

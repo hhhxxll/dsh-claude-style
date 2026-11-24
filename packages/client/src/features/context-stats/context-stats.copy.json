@@ -16,20 +16,60 @@
     "en": "Context meter"
   },
   "contextDisplayDesc": {
-    "zh": "控制输入区上下文占用指标的展示形态。",
-    "en": "Control the display style of the context meter in the composer."
+    "zh": "控制输入区工具栏上下文占用指标的展示形态。",
+    "en": "Choose the context meter shape in the composer toolbar."
   },
   "contextDisplayPie": {
     "zh": "饼图",
     "en": "Pie"
   },
-  "contextDisplayRingRamp": {
-    "zh": "圆环 · 绿到红",
-    "en": "Ring · green to red"
+  "contextDisplayRing": {
+    "zh": "圆环",
+    "en": "Ring"
   },
-  "contextDisplayRingBand": {
-    "zh": "圆环 · 蓝黄红",
-    "en": "Ring · blue, yellow, red"
+  "contextRampTitle": {
+    "zh": "占用色带",
+    "en": "Color ramp"
+  },
+  "contextRampDesc": {
+    "zh": "按上下文占用比例映射图示与百分比的颜色过渡。",
+    "en": "Map meter and percentage colors across context usage."
+  },
+  "contextRampPresetDefault": {
+    "zh": "默认绿橙红",
+    "en": "Green to red"
+  },
+  "contextRampPresetClassic": {
+    "zh": "蓝黄红",
+    "en": "Blue, yellow, red"
+  },
+  "contextRampPresetCustom": {
+    "zh": "自定义",
+    "en": "Custom"
+  },
+  "contextRampAddHint": {
+    "zh": "点击色带空白处添加色标（最多 {max} 个）",
+    "en": "Click the bar to add a stop (up to {max})"
+  },
+  "contextRampStopLabel": {
+    "zh": "色标 {index} · {percent}%",
+    "en": "Stop {index} · {percent}%"
+  },
+  "contextRampStopColor": {
+    "zh": "色标颜色",
+    "en": "Stop color"
+  },
+  "contextRampStopHex": {
+    "zh": "十六进制色值",
+    "en": "Hex color"
+  },
+  "contextRampStopPercent": {
+    "zh": "色标阈值百分比",
+    "en": "Stop threshold percentage"
+  },
+  "contextRampStopRemove": {
+    "zh": "移除色标",
+    "en": "Remove stop"
   },
   "contextNumbersTitle": {
     "zh": "上下文占用百分比",
@@ -37,31 +77,43 @@
   },
   "contextNumbersDesc": {
     "zh": "在上下文占用图示旁显示百分比数值。",
-    "en": "Show the percentage value next to the context meter."
+    "en": "Show the percentage figure beside the context meter."
   },
   "statsPositionTitle": {
-    "zh": "对话统计信息位置",
-    "en": "Conversation statistics position"
+    "zh": "对话统计栏",
+    "en": "Conversation statistics bar"
+  },
+  "statsPositionDesc": {
+    "zh": "在输入区展示当前会话的实时聚合读数。",
+    "en": "Show live session-level figures in the composer."
+  },
+  "statsPositionFooter": {
+    "zh": "随宽度同行",
+    "en": "Inline with toolbar"
   },
   "statsPositionInline": {
     "zh": "独立成行",
     "en": "On its own line"
   },
-  "statsPositionContext": {
-    "zh": "收进上下文",
-    "en": "Inside the context popover"
+  "statsSamplePrompt": {
+    "zh": "继续推进当前任务…",
+    "en": "Continue with this task…"
   },
-  "statsPositionFooter": {
-    "zh": "紧凑底栏",
-    "en": "Compact footer"
+  "statsSampleTurnsSteps": {
+    "zh": "4 轮 12 步",
+    "en": "4 turns · 12 steps"
   },
-  "statsPositionRail": {
-    "zh": "跟随详情栏",
-    "en": "Follow the details rail"
+  "statsSamplePerm": {
+    "zh": "自动编辑",
+    "en": "Accept edits"
   },
   "statsFooterAlignTitle": {
-    "zh": "底栏统计位置",
-    "en": "Footer alignment"
+    "zh": "水平位置",
+    "en": "Horizontal position"
+  },
+  "statsFooterAlignDesc": {
+    "zh": "统计读数在输入区行内的对齐方向。",
+    "en": "Alignment of the statistics strip across the composer."
   },
   "statsFooterAlignLeft": {
     "zh": "左侧",
@@ -75,22 +127,58 @@
     "zh": "右侧",
     "en": "Right"
   },
-  "statsFooterAlignRequired": {
-    "zh": "只在选择「紧凑底栏」时生效。",
-    "en": "Applies only to the Compact footer position."
+  "statsMetricsTitle": {
+    "zh": "显示指标",
+    "en": "Shown figures"
   },
-  "statsFooterMetricRequired": {
-    "zh": "只在选择「紧凑底栏」时生效；速度、首 Token、缓存、费用和总量均为会话级聚合。",
-    "en": "Applies to the Compact footer; speed, TTFT, cache, cost and token total are session-level aggregates."
+  "statsMetricsDesc": {
+    "zh": "选择统计栏实时展示的会话聚合指标，至少保留一项。",
+    "en": "Choose which session figures appear in the bar; at least one stays on."
   },
-  "statsFooterSpeedTitle": { "zh": "底栏输出速度", "en": "Footer output speed" },
-  "statsFooterTtftTitle": { "zh": "底栏首 Token 时间", "en": "Footer time to first token" },
-  "statsFooterCacheTitle": { "zh": "底栏缓存命中率", "en": "Footer cache-hit rate" },
-  "statsFooterCostTitle": { "zh": "底栏会话费用", "en": "Footer session cost" },
-  "statsFooterTotalTitle": { "zh": "底栏 Token 总量", "en": "Footer token total" },
-  "statsFooterTokenFormatTitle": { "zh": "Token 单位", "en": "Token units" },
-  "statsFooterTokenDigitsSample": { "zh": "1,000,000 tok", "en": "1,000,000 tok" },
-  "statsFooterTokenUnitsSample": { "zh": "1.0M tok", "en": "1.0M tok" },
+  "statsFooterCostTitle": {
+    "zh": "会话费用",
+    "en": "Session cost"
+  },
+  "statsFooterTotalTitle": {
+    "zh": "Token 用量",
+    "en": "Token usage"
+  },
+  "statsFooterCacheTitle": {
+    "zh": "缓存命中率",
+    "en": "Cache-hit rate"
+  },
+  "statsFooterSpeedTitle": {
+    "zh": "输出速度",
+    "en": "Output speed"
+  },
+  "statsFooterTtftTitle": {
+    "zh": "首 Token 时间",
+    "en": "Time to first token"
+  },
+  "statsFooterCountsTitle": {
+    "zh": "轮次与步数",
+    "en": "Turns and steps"
+  },
+  "statsCostBillingOffNote": {
+    "zh": "「计费币种」设为人民币或美元后显示会话费用。",
+    "en": "Pick CNY or USD in Billing currency to show session cost."
+  },
+  "statsFooterTokenFormatTitle": {
+    "zh": "Token 单位",
+    "en": "Token units"
+  },
+  "statsFooterTokenFormatDesc": {
+    "zh": "控制对话统计栏、上下文弹层与会话面板中的数值写法。",
+    "en": "Format token counts in the statistics bar, context popover and session panel."
+  },
+  "statsFooterTokenDigitsSample": {
+    "zh": "1,000,000 tok",
+    "en": "1,000,000 tok"
+  },
+  "statsFooterTokenUnitsSample": {
+    "zh": "1.0M tok",
+    "en": "1.0M tok"
+  },
   "billingCurrencyTitle": {
     "zh": "计费币种",
     "en": "Billing currency"

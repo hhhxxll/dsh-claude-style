@@ -110,13 +110,13 @@ export const WEBFONTS_PATH = `${ROUTE_PREFIX}/webfonts`
 /** `GET` reports system-cue capability and `POST` plays one using OS files (D89). */
 export const SOUND_PATH = `${ROUTE_PREFIX}/sound`
 
-/** `?id=` selects the session; the answer is the session overview panel's folded data (D106). */
+/** `?id=` selects the session; the answer is the session panel sections' folded data (D112). */
 export const SESSION_PANEL_PATH = `${ROUTE_PREFIX}/session-panel`
 
 /** `POST` with a session id compacts that session's own history through the host's compaction seam (D100). */
 export const SESSION_COMPACT_PATH = `${ROUTE_PREFIX}/session-compact`
 
-/** Fork-backed logical conversations, their rewind plans and confirmed commits (D105). */
+/** Fork-backed logical conversations, their rewind plans and confirmed commits (D111). */
 export const SESSION_REVISIONS_PATH = `${ROUTE_PREFIX}/session-revisions`
 export const SESSION_REWIND_PLAN_PATH = `${ROUTE_PREFIX}/session-rewind-plan`
 export const SESSION_REWIND_COMMIT_PATH = `${ROUTE_PREFIX}/session-rewind-commit`

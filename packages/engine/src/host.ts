@@ -1,6 +1,6 @@
-import { COMPOSER_CARD_SELECTOR, COMPOSER_INPUT_SELECTOR, COMPOSER_PLACEHOLDER_SELECTOR, COMPOSER_SELECTOR, COMPOSER_STACK_SELECTOR, COMPOSER_STAT_SELECTOR, COMPOSER_VARIANT_ATTRIBUTE, CONVERSATION_SCROLL_SELECTOR, CONVERSATION_SESSION_ATTRIBUTE, CONVERSATION_SESSION_SELECTOR, CONVERSATION_VIEW_STORAGE_PREFIX, DIALOG_TRIGGER_SELECTOR, FOOT_AREA_SELECTOR, FOREGROUND_SELECTOR, MENU_ANCHOR_NAME_PROPERTY, MENU_POSITION_ANCHOR_PROPERTY, MENU_ROLE_SELECTOR, MODAL_DIALOG_SELECTOR, MODEL_SLOT_SELECTOR, PERMISSION_TRIGGER_SELECTOR, PHASE_ATTRIBUTE, RIGHTBAR_TOGGLE_SELECTOR, SIDEBAR_BRAND_SELECTOR, SIDEBAR_CHAT_SELECTOR, SIDEBAR_ROOT_SELECTOR, SIDEBAR_TOGGLE_SELECTOR, WINDOWS_MENU_SELECTOR } from '@dsh-claude-style/contracts/dom'
+import { COMPOSER_CARD_SELECTOR, COMPOSER_INPUT_SELECTOR, COMPOSER_PLACEHOLDER_SELECTOR, COMPOSER_SELECTOR, COMPOSER_STACK_SELECTOR, COMPOSER_STAT_SELECTOR, COMPOSER_VARIANT_ATTRIBUTE, CONVERSATION_SCROLL_SELECTOR, CONVERSATION_SESSION_ATTRIBUTE, CONVERSATION_SESSION_SELECTOR, CONVERSATION_VIEW_STORAGE_PREFIX, DIALOG_TRIGGER_SELECTOR, FOOT_AREA_SELECTOR, FOREGROUND_SELECTOR, MENU_ANCHOR_NAME_PROPERTY, MENU_POPUP_SELECTOR, MENU_POSITION_ANCHOR_PROPERTY, MENU_ROLE_SELECTOR, MODAL_DIALOG_SELECTOR, MODEL_SLOT_SELECTOR, PERMISSION_TRIGGER_SELECTOR, PHASE_ATTRIBUTE, RIGHTBAR_TOGGLE_SELECTOR, SIDEBAR_BRAND_SELECTOR, SIDEBAR_CHAT_SELECTOR, SIDEBAR_ROOT_SELECTOR, SIDEBAR_TOGGLE_SELECTOR, WINDOWS_MENU_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import type { HostAccountService } from '@dsh-claude-style/contracts/account'
-import type { HostAgentTeamsRemote, HostSidebarPins, HostAssistantStep, HostBundleListAnswer, HostChatSnapshot, HostChatTarget, HostConfigFormsService, HostConversationService, HostInventoryAnswer, HostJobsService, HostLocaleService, HostModelDirectoriesService, HostPluginBundle, HostServiceLookup, HostSessionStatusService, HostOutlineTurn, HostRunningCall, HostSession, HostSessionsService, HostSessionRenameAnswer, HostShortcutsService, HostSlotOptions, HostSlotsService, HostSnapshotSource, HostSubagentsRemote, HostTurn, HostUiConversationService, HostUiSessionService, HostWorkspacesService, HostWorkspaceViewStore } from '@dsh-claude-style/contracts/services'
+import type { HostAgentTeamsRemote, HostSidebarPins, HostAssistantStep, HostBundleListAnswer, HostChatSnapshot, HostChatTarget, HostConfigFormsService, HostConversationService, HostInventoryAnswer, HostLocaleService, HostModelDirectoriesService, HostPluginBundle, HostServiceLookup, HostSessionStatusService, HostOutlineTurn, HostRunningCall, HostSession, HostSessionsService, HostSessionRenameAnswer, HostShortcutsService, HostSlotOptions, HostSlotsService, HostSnapshotSource, HostTurn, HostUiConversationService, HostUiSessionService, HostWorkspacesService, HostWorkspaceViewStore } from '@dsh-claude-style/contracts/services'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
 import { observeMatches, subscribeMutations } from './bus'
 import { closestFrom, inlineStyleAbove, shown } from './dom'
@@ -179,8 +179,8 @@ export function findRightbarToggle(): HTMLElement | null {
   return null
 }
 
-/** Host menu cards: the host portals menus to `<body>`, and every card the skin builds itself carries a `dsh-claude-` class (D3). The first one is kept until a menu opens or closes (D40). */
-const HOST_MENU_SELECTOR = `${MENU_ROLE_SELECTOR}:not([class*="dsh-claude-"])`
+/** Host menu cards: the host portals menus to `<body>`, and every card the skin builds itself carries a `dsh-claude-` class (D3). A card with a search field answers `data-menu-popup` while its inner row container holds the role, so both marks name a card; the anchor pair below picks the card out of the two. The first one is kept until a menu opens or closes (D40). */
+const HOST_MENU_SELECTOR = `:is(${MENU_ROLE_SELECTOR}, ${MENU_POPUP_SELECTOR}):not([class*="dsh-claude-"])`
 const findFirstHostMenu = cacheFirst<HTMLElement>(HOST_MENU_SELECTOR)
 
 /** The portaled card the host's menu `trigger` opened, or null. Several host menus can stand at once (a card the host keeps while it fades out, a panel's menu, another plugin's), so the first one in the document can be anyone's: the card is matched to its trigger through the anchor pair the host's Menu writes (MENU_ANCHOR_NAME_PROPERTY), and the kept first card is checked before the document is walked. */
@@ -535,10 +535,17 @@ export function hostUiSession(lookup: HostServiceLookup | null | undefined): Hos
   return uiSession ?? null
 }
 
-/** Live per-session status, the host's own `uiSession.sessionStatus` service: the per-session map every status reader follows. */
+/**
+ * Live per-session status: the per-session map every status reader follows. The
+ * host offers it either as the standalone `uiSession.sessionStatus` service or
+ * as a property of the `uiSession` service (the desktop app ships the property,
+ * not the dotted service), so the property is read when the dotted lookup misses.
+ */
 export function hostSessionStatus(lookup: HostServiceLookup | null | undefined): HostSessionStatusService | null {
   const direct = lookup?.get('uiSession.sessionStatus') as HostSessionStatusService | undefined
-  return direct ?? null
+  if (direct !== undefined && direct !== null) return direct
+  const uiSession = lookup?.get('uiSession') as HostUiSessionService | undefined
+  return uiSession?.sessionStatus ?? null
 }
 
 /** One session's model directory: the catalog, its load and the pick. */
@@ -596,16 +603,6 @@ export function registerSlotEntries(ctx: HostContext, entries: readonly SlotEntr
       scope.effect(() => slots.inject(entry.options.name, () => slots.register(entry.options, entry.component)), label)
     }
   })
-}
-
-/** The client's jobs controller, shared with the host's background task list (D106). */
-export function hostJobs(lookup: HostServiceLookup | null | undefined): HostJobsService | null {
-  return lookup?.get('jobs') as HostJobsService | undefined ?? null
-}
-
-/** The parent-authorized child controls; the Gateway owns the relationship check (D106). */
-export function hostRemoteSubagents(lookup: HostServiceLookup | null | undefined): HostSubagentsRemote | null {
-  return lookup?.get('remote.subagents') as HostSubagentsRemote | undefined ?? null
 }
 
 /**
@@ -689,7 +686,7 @@ export function hostUiWorkspace(lookup: HostServiceLookup | null | undefined): H
   return lookup?.get('uiWorkspace')
 }
 
-/** Open a file in the host's preview through its canonical resource address (D3, D106). */
+/** Open a file in the host's preview through its canonical resource address (D3, D112). */
 export function openHostFile(lookup: HostServiceLookup, sessionId: string, directory: string | undefined, path: string): void {
   const sidebar = lookup.get('sidebarRight') as { openResource(address: string): unknown } | undefined
   if (typeof sidebar?.openResource !== 'function') throw new Error('the host has no file preview controller')

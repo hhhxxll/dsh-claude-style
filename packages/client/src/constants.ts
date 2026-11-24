@@ -90,7 +90,7 @@ export const ONGOING_INDICATOR_ATTR = 'data-dsh-claude-ongoing-indicator'
 /** Which end of its row that mark takes (features/sidebar-status/sidebar-status.css): `left` keeps the host's leading slot in the row's flow, `right` moves the mark to the trailing column. */
 export const ONGOING_SIDE_ATTR = 'data-dsh-claude-ongoing-side'
 export const STATS_POSITION_ATTR = 'data-dsh-claude-stats-position'
-/** The face the context meter is drawn with (features/context-stats/context-meter-face.ts): the pie, dsh's own ring on the continuous band, or the measured ring on three bands. The value is `contextDisplay` itself. */
+/** The face the context meter is drawn with (`pie` or `ring`, CONTEXT_DISPLAYS). */
 export const CONTEXT_DISPLAY_ATTR = 'data-dsh-claude-context-display'
 /** Whether the percentage stands beside that face, as `on` or `off` (features/context-stats/meter-ring.css). */
 export const CONTEXT_NUMBERS_ATTR = 'data-dsh-claude-context-numbers'
@@ -239,6 +239,8 @@ export const MORE_MENU_ATTR = 'data-dsh-claude-more-menu'
 export const WINDOW_BLUR_ATTR = 'data-dsh-window-blur'
 /** On a transcript's root once a selection starts in it, until the host replaces the root: the skin's selection paints cover a transcript only under it (core/selection-paint.ts, theme/chrome.css). */
 export const SELECTION_PAINT_ATTR = 'data-dsh-claude-selection-paint'
+/** The live stamp on `body` while this build owns the page; its value is the build id (entry.ts), and every skin rule keys on its presence. */
+export const STYLE_STAMP_ATTR = 'data-dsh-claude-style'
 /** The handoff marker: stamped on `body` while this build is live AND able to give the page back (D74). Its presence is a capability another package can read without running anything.
  * A skin that lists this theme as one of its looks has to know the page can come back, and a build from before D74 does not stamp it. */
 export const HANDOFF_ATTR = 'data-dsh-claude-style-handoff'
@@ -281,3 +283,7 @@ export const SIDEBAR_STATUS_ATTR = 'data-dsh-claude-row-status'
 export const SIDEBAR_RUNNING_TITLE_ATTR = 'data-dsh-claude-running-title'
 /** A closed workspace row whose sessions include a running one: the stylesheet draws the mark there. */
 export const WORKSPACE_RUNNING_ATTR = 'data-dsh-claude-workspace-running'
+/** Marks on host session panel sections while the skin's section folding is active (D113). */
+export const SESSION_PANEL_FOLDABLE_ATTR = 'data-dsh-claude-section-foldable'
+export const SESSION_PANEL_FOLDED_ATTR = 'data-dsh-claude-section-folded'
+export const SESSION_PANEL_FOLD_HEAD_ATTR = 'data-dsh-claude-fold-head'

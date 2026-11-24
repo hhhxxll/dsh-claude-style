@@ -218,7 +218,7 @@ function page(name, tier, cases, probe = PROBE) {
   var heroLayout = name === 'popovers'
     ? '<style>' +
         '._heroWorkspaceRow_x_1 { position: fixed; left: 45%; bottom: 120px; display: flex; gap: 8px; }' +
-        'body > [role="menu"] { position: fixed; }' +
+        'body > :is([role="menu"], [data-menu-popup]) { position: fixed; }' +
       '</style>'
     : ''
   var hostControls = '<style>' +
@@ -317,11 +317,11 @@ function page(name, tier, cases, probe = PROBE) {
   // the row wrapped in a header beside its accessory, the expanded content inside
   // that same wrapper.
   var foldReasoning = ''
-  for (var line = 1; line <= 12; line += 1) foldReasoning += '思考第 ' + line + ' 行。' + (line < 12 ? '<br>' : '')
-  // The reasoning's window takes the text's height up to the cap reasoning may
-  // reach (reasoning-stream.ts). Both rows mirror the host's own capped body in
-  // the Standard tier — the same 400px the window stops at — and the probe grows
-  // the first past that cap so the window is read on both sides of it.
+  for (var line = 1; line <= 8; line += 1) foldReasoning += '思考第 ' + line + ' 行。' + (line < 8 ? '<br>' : '')
+  // The reasoning's window takes the text's height up to its own cap inside the
+  // process body (reasoning-stream.ts). Both rows keep the host's 400px cap on the
+  // stand-in wrapper, and the probe grows the first across the reasoning cap and
+  // past 400px so both thresholds are read.
   var longReasoning = ''
   for (var long = 1; long <= 36; long += 1) longReasoning += '想得久一点第 ' + long + ' 行。' + (long < 36 ? '<br>' : '')
   var foldArea = name === 'chat-fold'
@@ -446,8 +446,9 @@ function page(name, tier, cases, probe = PROBE) {
   // The other chat-behaviour plugin, installed: the host's own startup picture
   // names every client entry before any of them runs, which is the signal
   // packages/client/src/shared/peer-plugin.ts reads first (the style element is the other one).
+  // dsh-rewind stands in the same list, so the same page answers for the rewind's hand-over (D111).
   var boot = name === 'peer-chat-ux'
-    ? '<script>window.__DSH_BOOT__ = { entries: [{ id: "ui-skin-claude-style", rev: "smoke" }, { id: "@alm-allen/dsh-chat-ux", rev: "smoke" }] }</script>'
+    ? '<script>window.__DSH_BOOT__ = { entries: [{ id: "ui-skin-claude-style", rev: "smoke" }, { id: "@alm-allen/dsh-chat-ux", rev: "smoke" }, { id: "dsh-rewind-plugin", rev: "smoke" }] }</script>'
     : ''
   // A skin owns the page from the first frame: the skin center injects this
   // attribute into the served document, before any bundle is evaluated, which

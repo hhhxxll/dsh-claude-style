@@ -6,6 +6,21 @@ import { OFFICIAL_MODEL_GROUP } from './services'
 import { PALETTE_SCHEME_CUSTOM, PALETTE_SCHEME_ENTRY_MAX, PALETTE_SCHEME_FOLLOW, PALETTE_SCHEME_ID_MAX, PALETTE_SCHEME_LIMIT, carryClassicInlineCode, carryCustomPalette, findPaletteScheme, normalizePaletteSchemes, parsePaletteScheme } from './palette-schemes'
 import { CURRENCIES, CURRENCY_CNY } from './prices'
 import { BRAND_INK_ORIGINAL, BRAND_INKS, BRANDING_PRESET_ENTRY_MAX, BRANDING_PRESET_ID_MAX, BRANDING_PRESET_LIMIT, brandingVendorOf, findBrandingPreset, normalizeBrandingPresets, parseBrandingPreset } from './branding-presets'
+import {
+  CONTEXT_RAMP_CLASSIC,
+  CONTEXT_RAMP_ENTRY_MAX,
+  CONTEXT_RAMP_MODES,
+  CONTEXT_RAMP_MODE_CLASSIC,
+  CONTEXT_RAMP_MODE_CUSTOM,
+  CONTEXT_RAMP_MODE_DEFAULT,
+  normalizeContextRamp,
+} from './context-ramp'
+export {
+  CONTEXT_RAMP_MODES,
+  CONTEXT_RAMP_MODE_CLASSIC,
+  CONTEXT_RAMP_MODE_CUSTOM,
+  CONTEXT_RAMP_MODE_DEFAULT,
+} from './context-ramp'
 import { SOUND_LEVELS, SOUND_LEVEL_OFF } from './sound'
 
 /* ---------- the value vocabulary ---------- */
@@ -133,17 +148,18 @@ export const ONGOING_SIDES = [ONGOING_SIDE_LEFT, ONGOING_SIDE_RIGHT] as const
 export const CHAT_ANIMATIONS_OFF = 'off'
 
 /**
- * Where the session's numbers show: in the context popover the meter opens, on a
- * line of their own under the input card, or in the compact footer. The rail
- * position is the line of their own handed to the conversation's details rail:
- * the line stands wherever the rail does not, and the rail carries the numbers
- * while it does (D106).
+ * Where the composer's live statistics bar stands (D112): off, seated in the
+ * toolbar when width permits and wrapping below otherwise (`footer`), or always
+ * on its own line below (`inline`). The context popover and the session panel
+ * carry the full session numbers in every mode.
  */
-export const STATS_POSITION_INLINE = 'inline'
-export const STATS_POSITION_CONTEXT = 'context'
+export const STATS_POSITION_OFF = 'off'
 export const STATS_POSITION_FOOTER = 'footer'
-export const STATS_POSITION_RAIL = 'rail'
-export const STATS_POSITIONS = [STATS_POSITION_INLINE, STATS_POSITION_CONTEXT, STATS_POSITION_FOOTER, STATS_POSITION_RAIL] as const
+export const STATS_POSITION_INLINE = 'inline'
+/** Legacy values from before D112: `context` meant no composer bar, `rail` meant own line. */
+export const STATS_POSITION_CONTEXT_LEGACY = 'context'
+export const STATS_POSITION_RAIL_LEGACY = 'rail'
+export const STATS_POSITIONS = [STATS_POSITION_OFF, STATS_POSITION_FOOTER, STATS_POSITION_INLINE] as const
 export const STATS_FOOTER_ALIGNS = ['left', 'center', 'right'] as const
 
 /** How the session's token figures read: grouped whole numbers, or K/M/B/T units with one decimal place. */
@@ -151,11 +167,12 @@ export const FOOTER_TOKEN_DIGITS = 'digits'
 export const FOOTER_TOKEN_UNITS = 'units'
 export const FOOTER_TOKEN_FORMATS = [FOOTER_TOKEN_DIGITS, FOOTER_TOKEN_UNITS] as const
 
-/** Context meter face: pie, continuous-band ring or three-band ring. */
+/** Context meter shape: pie or ring; colour stops live in `contextRampMode` and `contextRamp`. */
 export const CONTEXT_DISPLAY_PIE = 'pie'
-export const CONTEXT_DISPLAY_RING_RAMP = 'ring-ramp'
-export const CONTEXT_DISPLAY_RING_BAND = 'ring-band'
-export const CONTEXT_DISPLAYS = [CONTEXT_DISPLAY_PIE, CONTEXT_DISPLAY_RING_RAMP, CONTEXT_DISPLAY_RING_BAND] as const
+export const CONTEXT_DISPLAY_RING = 'ring'
+export const CONTEXT_DISPLAY_RING_RAMP_LEGACY = 'ring-ramp'
+export const CONTEXT_DISPLAY_RING_BAND_LEGACY = 'ring-band'
+export const CONTEXT_DISPLAYS = [CONTEXT_DISPLAY_PIE, CONTEXT_DISPLAY_RING] as const
 
 /** How wide the conversation column draws, as a factor of the width the host gives it. */
 export const CONVERSATION_WIDTH_FULL = '1'
@@ -346,19 +363,40 @@ export const PREFS = {
   mascot: { type: 'choice', values: MASCOTS, default: MASCOT_BRAND },
   mascotScope: { type: 'choice', values: MASCOT_SCOPES, default: MASCOT_SCOPE_ALL },
   permissionsControl: { type: 'boolean', default: true },
-  statsPosition: { type: 'choice', values: STATS_POSITIONS, default: STATS_POSITION_CONTEXT },
+  statsPosition: {
+    type: 'choice',
+    values: STATS_POSITIONS,
+    default: STATS_POSITION_OFF,
+    legacy: {
+      [STATS_POSITION_CONTEXT_LEGACY]: STATS_POSITION_OFF,
+      [STATS_POSITION_RAIL_LEGACY]: STATS_POSITION_INLINE,
+    },
+  },
   /** The face the context meter is drawn with (CONTEXT_DISPLAYS). */
-  contextDisplay: { type: 'choice', values: CONTEXT_DISPLAYS, default: CONTEXT_DISPLAY_PIE },
+  contextDisplay: {
+    type: 'choice',
+    values: CONTEXT_DISPLAYS,
+    default: CONTEXT_DISPLAY_PIE,
+    legacy: {
+      [CONTEXT_DISPLAY_RING_RAMP_LEGACY]: CONTEXT_DISPLAY_RING,
+      [CONTEXT_DISPLAY_RING_BAND_LEGACY]: CONTEXT_DISPLAY_RING,
+    },
+  },
+  /** Which colour ramp maps context occupancy: default green-to-red, classic blue-yellow-red, or custom stops. */
+  contextRampMode: { type: 'choice', values: CONTEXT_RAMP_MODES, default: CONTEXT_RAMP_MODE_DEFAULT },
+  /** Custom `percent:#rrggbb` stops used while `contextRampMode` is `custom`. */
+  contextRamp: { type: 'text', default: '', max: CONTEXT_RAMP_ENTRY_MAX },
   /** Whether the percentage stands beside that face. */
   contextNumbers: { type: 'boolean', default: true },
   statsFooterAlign: { type: 'choice', values: STATS_FOOTER_ALIGNS, default: 'center' },
-  /** Compact-footer figures; speed and TTFT join the existing figures only when asked for. */
+  /** Session-level figures shown on the composer statistics bar across both placements (D112). */
+  statsFooterCounts: { type: 'boolean', default: false },
   statsFooterSpeed: { type: 'boolean', default: false },
   statsFooterTtft: { type: 'boolean', default: false },
   statsFooterCache: { type: 'boolean', default: true },
   statsFooterCost: { type: 'boolean', default: true },
   statsFooterTotal: { type: 'boolean', default: true },
-  /** How the statistics line and details rail write token figures. */
+  /** How the statistics bar, context popover and session panel write token figures (D112). */
   statsFooterTokenFormat: { type: 'choice', values: FOOTER_TOKEN_FORMATS, default: FOOTER_TOKEN_UNITS },
   /** Which official price table the session's cost follows, or off for no figure at all. */
   billingCurrency: { type: 'choice', values: BILLING_CHOICES, default: CURRENCY_CNY },
@@ -385,7 +423,7 @@ export const PREFS = {
   headerBand: { type: 'boolean', default: true },
   /** The account popover's restart row; the desktop shell alone offers it. */
   restartButton: { type: 'boolean', default: true },
-  /** Whether the conversation offers its own session details rail (D106). */
+  /** Whether the skin's sections join the host's session panel (D112). */
   sessionPanel: { type: 'boolean', default: true },
   /** The legacy choice `off` means off. */
   chatAnimations: { type: 'boolean', default: true, legacy: { [CHAT_ANIMATIONS_OFF]: false } },
@@ -471,6 +509,12 @@ export function clampPrefs(value: unknown): Prefs {
   }
   const out: Record<string, unknown> = {}
   for (const [key, spec] of Object.entries(PREFS) as [PrefKey, PrefSpec][]) out[key] = clampPref(spec, section[key])
+  out.contextRamp = normalizeContextRamp(out.contextRamp)
+  if (section.contextDisplay === CONTEXT_DISPLAY_RING_BAND_LEGACY && section.contextRampMode === undefined) {
+    out.contextRampMode = CONTEXT_RAMP_MODE_CLASSIC
+  } else if (section.contextRampMode === undefined && out.contextRamp !== '') {
+    out.contextRampMode = out.contextRamp === CONTEXT_RAMP_CLASSIC ? CONTEXT_RAMP_MODE_CLASSIC : CONTEXT_RAMP_MODE_CUSTOM
+  }
   // A stored accent becomes the first of the reader's four colours, and the custom card is the one in force.
   if (typeof out.brandAccent === 'string' && out.brandAccent !== '') {
     if (out.customAccent === '') out.customAccent = out.brandAccent
@@ -501,6 +545,9 @@ export function migrationWriteBack(value: unknown): Partial<Prefs> | null {
     if (spec.legacy !== undefined && (typeof raw === 'string' || typeof raw === 'boolean') && Object.hasOwn(spec.legacy, String(raw))) {
       patch[key] = clamped[key]
     }
+  }
+  if (section.contextDisplay === CONTEXT_DISPLAY_RING_BAND_LEGACY && section.contextRampMode === undefined) {
+    patch.contextRampMode = clamped.contextRampMode
   }
   if (PALETTE_CARRY_KEYS.some(key => section[key] !== undefined && section[key] !== '' && section[key] !== clamped[key])) {
     for (const key of PALETTE_CARRY_KEYS) patch[key] = clamped[key]
