@@ -10,7 +10,7 @@ import { motionMs } from '../../shared/motion'
 import { releaseSwappingText, setSwappingText } from '../../shared/swapping-text'
 import { activityWords, waitingWord, THINKING_KEY } from '../../shared/turn-activity'
 import { sessionProjectionFaces } from '../../shared/session-projections'
-import { startWaitLoader, releaseWaitLoader, resyncWaitLoader } from './wait-loader'
+import { startWaitLoader, releaseWaitLoader, resyncWaitLoader, setWaitLoaderOutputting } from './wait-loader'
 import { CHAT_FLOW_SELECTOR, CHAT_RUNNING_SELECTOR, CHAT_RUNNING_HOLDING_ATTRIBUTE, CHAT_RUNNING_TEXT_SELECTOR } from '@dsh-claude-style/contracts/dom'
 import { openTurn, overtimeMargin, waitStart, wordForPass } from './wait-state'
 import { foreignRunningLineOwns } from './running-owner'
@@ -159,7 +159,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
 
   /**
    * The loader the Claude brand leads the row with, where the host draws its
-   * whale tail: one lane of accent dots for each of the loader's three motions
+   * whale tail: one lane of accent dots for each of the loader's four motions
    * (chat-wait.css). Every motion is built up front, so swapping lanes is a
    * hand-over rather than a redraw. The dots are decorative — the host's live
    * region is what a reader hears — and the rotation is wait-loader.ts's.
@@ -167,7 +167,7 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   function buildLoader() {
     const loader = buildElement('span', 'dsh-claude-chat-wait-loader')
     loader.setAttribute('aria-hidden', 'true')
-    const laneDots: [string, number][] = [['is-bounce', 3], ['is-line', 3], ['is-orbit', 4]]
+    const laneDots: [string, number][] = [['is-bounce', 3], ['is-line', 3], ['is-orbit', 4], ['is-cross', 3]]
     for (const [lane, count] of laneDots) {
       const dots = buildElement('span', `dsh-claude-chat-wait-lane ${lane}`)
       for (let dot = 0; dot < count; dot += 1) dots.append(buildElement('span', 'dsh-claude-chat-wait-dot'))
@@ -217,8 +217,9 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     // unwritten every pass would put up another line and another set of dots
     // beside the words.
     lines.set(row, parts)
-    // The loader's motions rotate on their own clock, not on what the turn is
-    // doing: it is set going here, with the line, and lets go when the row does.
+    // The loader is set going here, with the line, and lets go when the row does.
+    // Its motion holds while the model outputs and hands over at an output-end
+    // past the minimum gap (setWaitLoaderOutputting, called each pass below).
     startWaitLoader(loader)
     return parts
   }
@@ -379,8 +380,10 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     }, wording.get(key), now)
     wording.set(key, pass.row)
     setSwappingText(label, pass.word, true)
-    // The loader does not follow that wording: its three motions rotate on its
-    // own clock (wait-loader.ts), set going once with the line itself.
+    // The loader holds its motion while the model outputs and hands over when an
+    // output ends past the minimum gap (wait-loader.ts): activity is non-null
+    // exactly while the model thinks, calls a tool or writes its answer.
+    setWaitLoaderOutputting(loader, activity !== null)
     clock.hidden = turn === undefined || turn.start === undefined
     if (turn !== undefined && turn.start !== undefined) writeTextInPlace(clock, formatHostDuration(Math.max(1000, now - turn.start.time), t))
     let overtime = false

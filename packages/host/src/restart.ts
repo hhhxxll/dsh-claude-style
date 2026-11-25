@@ -28,7 +28,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RESTART_PATH } from '@dsh-claude-style/contracts/routes'
 import { fenceRefused, methodRefused, sendJson } from '@dsh-claude-style/engine/node/http'
-import { pluginPath } from './harness-home.js'
+import { pluginPath } from './paths.js'
 import type { DshContext, DshRequest, DshResponse, DshRoute } from '@dsh-claude-style/engine/node/dsh'
 
 /** Unique identity of this server boot; the browser half compares it to tell the old process from the new. */

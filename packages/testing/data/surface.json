@@ -25,7 +25,7 @@
     { "id": "skin.sidebar-layout", "attribute": "data-dsh-claude-sidebar-layout", "feature": "core", "sees": "the sidebar density chosen by the reader: relaxed or compact" },
     { "id": "skin.root", "attribute": "data-dsh-claude-style", "feature": "core", "sees": "the page the skin is applied to: every stylesheet the skin ships is scoped under this mark on <body>" },
     { "id": "skin.motion", "attribute": "data-dsh-claude-motion", "feature": "core", "sees": "the motion the reader asked for, resolved: the stylesheets still every animation under its reduced value" },
-    { "id": "skin.asleep", "attribute": "data-dsh-claude-asleep", "feature": "core", "sees": "the page off screen: the stylesheets hold every animation on it where it stands until the mark comes off" },
+    { "id": "skin.asleep", "attribute": "data-dsh-claude-asleep", "feature": "core", "sees": "the page off screen, where the skin pauses its looping animations until the mark comes off" },
     { "id": "skin.page-zoom", "attribute": "data-dsh-claude-page-zoom", "feature": "core", "sees": "the page's own scale, resolved: every length the skin writes is divided by it, and the stylesheet draws the page at it through the factor property projected from this mark" },
     { "id": "skin.page-under-600", "attribute": "data-dsh-claude-page-under-600", "feature": "core", "sees": "the page's own width at or under 600px, where the new-conversation card gives its right-hand controls a second line" },
     { "id": "skin.page-under-768", "attribute": "data-dsh-claude-page-under-768", "feature": "core", "sees": "the page's own width at or under 768px, where the host auto-collapses the sidebar and its track follows the sidebar's own state" },
@@ -33,7 +33,7 @@
     { "id": "brand.custom-accent", "attribute": "data-dsh-claude-custom-palette", "property": "--dsh-claude-custom-accent", "feature": "brand", "sees": "the accent seed written by the selected colour scheme" },
     { "id": "brand.custom-canvas-light", "attribute": "data-dsh-claude-custom-palette", "property": "--dsh-claude-custom-canvas-light", "feature": "brand", "sees": "the light canvas seed written by the selected colour scheme" },
     { "id": "brand.custom-mark", "attribute": "data-dsh-claude-custom-mark", "property": "--dsh-claude-custom-mark", "feature": "brand", "sees": "the currently selected logo preset's image URL" },
-    { "id": "settings.brand-card", "selector": ".dsh-claude-brand-card", "feature": "settings", "sees": "one brand set's card under the brand switch, pressed while the page paints it" },
+    { "id": "settings.brand-card", "selector": ".dsh-claude-brand-set-card", "feature": "settings", "sees": "one brand set's card under the brand switch, pressed while the page paints it" },
     { "id": "settings.brand-editor", "selector": ".dsh-claude-brand-editor", "feature": "settings", "sees": "the brand manager's editor of the set in hand, whose name field and actions the scenarios drive" },
     { "id": "settings.brand-error", "selector": ".dsh-claude-brand-error", "feature": "settings", "sees": "a missing or invalid logo asset diagnostic, without disabling the remaining presets" },
     { "id": "brand.custom-scheme", "attribute": "data-dsh-claude-custom-edges", "property": "--dsh-claude-link", "feature": "brand", "sees": "the contour drawing the selected scheme owns, and the link colour the token sheet resolves under it" },
@@ -100,6 +100,9 @@
     { "id": "workspace.archived-row", "attribute": "data-session-id", "feature": "workspace", "sees": "one archived session row and the session id its open, unarchive and delete actions act on" },
     { "id": "workspace.archived-list", "selector": ".dsh-claude-ws-archived", "feature": "workspace", "sees": "the archived page's own rows seated in the host's list seat: the host tree body inside gives way to them and the seat is the box the reader scrolls" },
     { "id": "workspace.archived-seat", "selector": "[data-dsh-claude-part~=\"list-area\"]", "feature": "workspace", "sees": "the host's list seat the archived rows are seated in: its tree body gives way to them and the seat itself is the section's scroll port" },
+    { "id": "workspace.view-menu-trigger", "selector": ".dsh-claude-ws-menu-trigger", "feature": "workspace", "sees": "the trigger stood in the section heading's place in every view, naming the view in force; its words stand on the heading's own edge and line" },
+    { "id": "workspace.view-menu", "selector": ".dsh-claude-ws-menu", "feature": "workspace", "sees": "the card of the three views the trigger opens, each row writing the host's view store" },
+    { "id": "workspace.view-menu-row", "attribute": "data-view", "feature": "workspace", "sees": "one view row in the menu card and the view its pick drives the host's store to" },
     { "id": "view-tabs.strip", "attribute": "data-dsh-view-tabs", "feature": "view-tabs", "sees": "the host's underlined view tabs and overflow menu, right-aligned beside the header tools" },
     { "id": "view-tabs.underline", "attribute": "data-dsh-view-tabs-underline", "feature": "view-tabs", "sees": "the tablist's shared underline under the selected view, or travelling between labels" },
     { "id": "header-visibility.state", "attribute": "data-dsh-header-visibility", "feature": "header-visibility", "sees": "the pointer-driven visibility of the view tabs and right-hand tools without moving the header" },
@@ -190,6 +193,7 @@
     { "id": "stats.ramp-preset-attr", "attribute": "data-preset", "feature": "context-stats", "sees": "the colour-ramp mode identifier (`default`, `classic` or `custom`) on a segment button" },
     { "id": "stats.ramp-stage", "selector": ".dsh-claude-context-ramp-stage", "feature": "context-stats", "sees": "the custom OKLCH colour-ramp editor card unfolded only while the `custom` segment is active" },
     { "id": "stats.ramp-stop", "selector": ".dsh-claude-context-ramp-stop", "feature": "context-stats", "sees": "one draggable colour-stop handle along the 0–100 % custom context-ramp gradient bar" },
-    { "id": "stats.ramp-remove", "selector": ".dsh-claude-context-ramp-remove", "feature": "context-stats", "sees": "the button removing the selected colour stop while more than two stops stand on the custom ramp" }
+    { "id": "stats.ramp-remove", "selector": ".dsh-claude-context-ramp-remove", "feature": "context-stats", "sees": "the button removing the selected colour stop while more than two stops stand on the custom ramp" },
+    { "id": "chat-wait.lane-cross", "selector": ".dsh-claude-chat-wait-lane.is-cross", "feature": "chat-wait", "sees": "the loader lane whose three dots reciprocate in phase along three tangentially offset axes, brushing past one another at the centre" }
   ]
 }

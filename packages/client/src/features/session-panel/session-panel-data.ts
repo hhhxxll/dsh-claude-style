@@ -36,30 +36,43 @@ function occupancyFrom(face: HostSnapshotSource<unknown> | undefined) {
   return { used: Math.max(0, Math.min(window, used)), window }
 }
 
+function sameOccupancy(left: ContextOccupancy | null, right: ContextOccupancy | null) {
+  if (left === right) return true
+  return left !== null && right !== null && left.used === right.used && left.window === right.window
+}
+
 /**
- * Follow one session's occupancy (D112).
+ * Follow one session's occupancy (D113).
  *
  * The context section states its overview on the frame it mounts: the
  * provider's occupancy is a projection frame, not the host route's fold, so the
  * section does not wait for that fold to say how full the window is. The
  * breakdown under the overview is the fold's, and takes its place when it answers.
  * @param sessionId - the session the panel shows.
+ * @param live - whether to subscribe to live projection frames while visible.
  * @returns the occupancy, or null while the projection names no window.
  */
-export function useLiveOccupancy(sessionId: string): ContextOccupancy | null {
+export function useLiveOccupancy(sessionId: string, live = true): ContextOccupancy | null {
   const read = React.useCallback(() => {
     const face = sessionProjectionFaces(panelHost(), sessionId, [OCCUPANCY_KEY])?.[OCCUPANCY_KEY]
     return occupancyFrom(face)
   }, [sessionId])
-  const [occupancy, setOccupancy] = React.useState<ContextOccupancy | null>(read)
+  const [occupancy, setOccupancy] = React.useState<ContextOccupancy | null>(() => (live ? read() : null))
   React.useEffect(() => {
-    if (sessionId === '') return undefined
-    setOccupancy(read())
+    if (sessionId === '' || !live) {
+      setOccupancy(null)
+      return undefined
+    }
+    const refresh = () => {
+      const next = read()
+      setOccupancy(previous => (sameOccupancy(previous, next) ? previous : next))
+    }
+    refresh()
     const face = sessionProjectionFaces(panelHost(), sessionId, [OCCUPANCY_KEY])?.[OCCUPANCY_KEY]
     if (typeof face?.subscribe !== 'function') return undefined
-    return face.subscribe(() => { setOccupancy(read()) })
-  }, [read, sessionId])
-  return occupancy
+    return face.subscribe(refresh)
+  }, [live, read, sessionId])
+  return live ? (occupancy ?? read()) : null
 }
 
 /** One session's reading, shared by every section of the panel that shows it. */
@@ -76,7 +89,7 @@ const NO_STATE: PanelReadingState = { session: '', reading: EMPTY_READING }
 const sources = new Map<string, ReadingSource>()
 
 /**
- * Start one session's poll loop (D112).
+ * Start one session's poll loop (D113).
  *
  * One ask is in flight at a time. A newer ask supersedes the one in flight, and
  * only that newer ask may clear the controller or schedule the next poll: the
@@ -125,7 +138,7 @@ function openSource(sessionId: string): ReadingSource {
   // The host lands its figures as projection frames (D40), and a streaming turn
   // moves them every few hundred milliseconds. The source asks again on those
   // frames — past the host's kept answer — so the context and outputs move with
-  // the composer's readout instead of one poll behind it (D112).
+  // the composer's readout instead of one poll behind it (D113).
   const throttle = createWakeThrottle({
     minMs: WAKE_MIN_MS,
     now: () => Date.now(),
@@ -156,7 +169,7 @@ function openSource(sessionId: string): ReadingSource {
 }
 
 /**
- * Follow one session's folded overview (D112).
+ * Follow one session's folded overview (D113).
  *
  * The context, figures and outputs sections each mount on their own in the
  * host's panel; they read one source per session, opened by the first section

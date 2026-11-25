@@ -1,5 +1,5 @@
 import { writeBodyProperty } from '@dsh-claude-style/engine/body-properties'
-import { ACCOUNT_ARMED_ATTR, AUTO_POPOVER_OFF } from '../../constants'
+import { ACCOUNT_ARMED_ATTR, ACCOUNT_HOST_ROW_ATTR, AUTO_POPOVER_OFF } from '../../constants'
 import { findFootArea, findHostModal } from '@dsh-claude-style/engine/host'
 import { readPrefs } from '../../core/prefs'
 import { createFooterMirror } from './footer-mirror'
@@ -47,7 +47,7 @@ export interface FooterHandle extends FeatureHandle {
  */
 export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   /** The marker the stylesheet hangs the host account row's Claude shape on. */
-  const HOST_ROW_ATTR = 'data-dsh-claude-account-host-row'
+  const HOST_ROW_ATTR = ACCOUNT_HOST_ROW_ATTR
   /** The host row's own label, kept while the skin's name stands in its place. */
   const HOST_ROW_NAME_ATTR = 'data-dsh-claude-account-host-name'
   const profile = createAccountProfile(ctx, () => {
@@ -89,11 +89,6 @@ export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
   const menuPlacement = createHostMenuPlacement({ trigger: hostMenu.trigger })
   const rows = createAccountRows({
     hostMenu,
-    // Drawing the launcher's head is asynchronous and changes no DOM the
-    // observer can see, so the picture asks for the pass that paints it.
-    onChange() {
-      if (typeof ui.schedule === 'function') ui.schedule()
-    },
     openBan() {
       // Leave the surface up: the overlay is a full-window surface, so what
       // is behind it does not matter, and the footer is left as the user

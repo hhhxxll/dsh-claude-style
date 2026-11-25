@@ -54,8 +54,7 @@ body[data-dsh-claude-style][data-dsh-claude-palette="claude"]:not([data-we-wallp
 /* ---------- the window's chrome is not text ---------- */
 /* A press on the sidebar's rows or on the conversation header is a gesture at
    the window — on Windows the caption row is the shell's own drag region — and
-   the drag that follows must not paint a selection across the labels it passes
-   (issue #109). The transcript and the draft stand outside both boxes, so the
+   the drag that follows must not paint a selection across the labels it passes. The transcript and the draft stand outside both boxes, so the
    reader's own selection keeps its paints; a text field inside the chrome keeps
    its own, which Chromium grants an editing host under a locked ancestor. */
 body[data-dsh-claude-style] :is([data-slot="sidebar"], [data-slot="conversation.header"]) {
@@ -174,9 +173,8 @@ html:has(body[data-dsh-claude-style][data-dsh-claude-page-zoom]) {
    native `<dialog>` need carry neither, so the cap is matched by what the card
    is rather than by the attribute beside the role. A full-window layer is not a
    dialog card: dsh-video-skin's boot animation measures the window itself and
-   must keep the whole window at any scale (packages/contracts/src/table.ts,
-   issue #205), and the image preview's backdrop is the dialog the reader faces
-   while its own mask paints the dim fill (issue #278), so the cap steps aside
+   must keep the whole window at any scale (packages/contracts/src/table.ts), and the image preview's backdrop is the dialog the reader faces
+   while its own mask paints the dim fill, so the cap steps aside
    for both. Full-window host overlays also keep their own edges; only the
    dialog card inside one takes this cap. */
 body[data-dsh-claude-style] :is(dialog, [role="dialog"]):not(.dsvs-boot, [data-dsh-claude-part~="overlay"], [data-dsh-claude-part~="backdrop"]) {
@@ -394,24 +392,10 @@ body[data-dsh-claude-style][data-dsh-claude-motion="reduced"] :is([class^="dsh-c
 }
 
 /* ---------- the page off screen ---------- */
-/* The mark rides <body data-dsh-claude-asleep> (packages/client/src/core/page-visibility.ts, D40) while
-   the window is hidden: every animation on the page holds where it stands and
-   resumes there, so the page the reader comes back to is the page they left, and
-   no rule here paints anything. The host's own animations are held with the
-   skin's, because a frame the compositor runs for a window nobody sees costs the
-   same whoever wrote the animation, and catching those frames up is what stalls
-   the return. `*` reaches no pseudo-element and two of the skin's animations run
-   on ::before and ::after, so those get selectors of their own. `!important`
-   because two of the skin's animations write their `animation` shorthand with
-   it, and the shorthand's `running` outranks a plain longhand; the mark is spelt
-   twice because those two rules, and the skeleton's, come from feature sheets
-   later in the cascade at the specificity one mark reaches, so the pause has to
-   stand above them rather than beside them (the way caret.css's layer rule
-   repeats its own attribute). */
-body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *,
-body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *::before,
-body[data-dsh-claude-style][data-dsh-claude-asleep][data-dsh-claude-asleep] *::after {
-  animation-play-state: paused !important;
+/* The visibility owner sets this mark (D40). Loops opt in where they are
+   declared so an entrance can paint and an exit can reach animationend. */
+body[data-dsh-claude-style][data-dsh-claude-asleep] {
+  --dsh-claude-loop-play-state: paused;
 }
 
 /* ---------- the background fill's opacity ---------- */

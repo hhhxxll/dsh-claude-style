@@ -1,21 +1,35 @@
+import { requestFrame } from '@dsh-claude-style/engine/frame'
 import { motionReduced } from '../../core/prefs'
-import { motionEase, motionMs } from '../../shared/motion'
+import { motionEase, motionEaseAt, motionMs } from '../../shared/motion'
+import { clockOf, originOf, samplerOf, waitFor } from './wait-loader-sampler'
+import type { DotSampler, MotionClock, Pose } from './wait-loader-sampler'
 
 /**
- * Rotate the waiting loader's three dot motions every token period, morphing
- * each dot at its still frame. Pairings minimise travel; reduced motion snaps to
- * the resting frame (D40). Lanes and keyframes live in chat-wait.css.
+ * The waiting loader's four dot motions: it holds one while the model outputs
+ * and swirls each dot in counter-clockwise polar coordinates into the next when
+ * an output ends past the minimum gap (setWaitLoaderOutputting). Reduced motion
+ * snaps to the resting frame (D40). Lanes and keyframes live in chat-wait.css.
  */
 
 /** A motion the loader's dots play. */
-export type WaitLoaderMotion = 'bounce' | 'line' | 'orbit'
+export type WaitLoaderMotion = 'bounce' | 'line' | 'orbit' | 'cross'
 
-/** The lane, and how many dots, one motion is built from. */
-const LANES: { motion: WaitLoaderMotion; lane: string; dots: number }[] = [
-  { motion: 'bounce', lane: 'is-bounce', dots: 3 },
-  { motion: 'line', lane: 'is-line', dots: 3 },
-  { motion: 'orbit', lane: 'is-orbit', dots: 4 },
+/** The lane, dot count, and whether its dots reach rest together. */
+const LANES: { motion: WaitLoaderMotion; lane: string; dots: number; sync: boolean; landShare: number }[] = [
+  { motion: 'bounce', lane: 'is-bounce', dots: 3, sync: false, landShare: 0 },
+  { motion: 'line', lane: 'is-line', dots: 3, sync: false, landShare: 0 },
+  { motion: 'orbit', lane: 'is-orbit', dots: 4, sync: true, landShare: 0.9583 },
+  { motion: 'cross', lane: 'is-cross', dots: 3, sync: true, landShare: 0 },
 ]
+
+/** Full circle in radians. */
+const TWO_PI = Math.PI * 2
+/** Preferred counter-clockwise sweep (~207 deg) used to pair swirl arcs cleanly. */
+const TARGET_SWIRL = -Math.PI * 1.15
+/** Samples along one polar swirl arc, matching is-orbit's baked curve precision. */
+const SWIRL_STEPS = 16
+/** Maximum interval between samples during a level-line hold before wave launch. */
+const HOLD_STEP_MS = 35
 
 /**
  * The motion the Reduced choice rests on: the bounce lane's three dots on their
@@ -44,30 +58,16 @@ type LaneTiming = {
 type LoaderState = {
   /** The motion in play, or on its way in while the one before it hands its dots over. */
   motion: WaitLoaderMotion
-  /** The rotation running out, so the next motion is laid down. */
-  timer: number | null
   /** How many hand-overs have begun, so one that has been overtaken stops. */
   handOvers: number
   /** Whether the opening motion has been laid down; false while the row is still hidden. */
   started: boolean
-}
-
-/** A motion's own clock on one dot: its turn, whether every other turn runs backwards, and how far it has run. */
-type MotionClock = {
-  motion: CSSAnimation
-  turn: number
-  alternate: boolean
-  active: number
-}
-
-/** A dot's loader-space pose: scale origin, untranslated position and size. */
-type Pose = {
-  x: number
-  y: number
-  originX: number
-  originY: number
-  scaleX: number
-  scaleY: number
+  /** Whether the model was outputting on the last pass, to catch the moment it stops. */
+  outputting: boolean
+  /** When the last hand-over began, so the next one waits out the minimum gap. */
+  lastHandOverAt: number
+  /** Cancels a hand-over deferred to the next frame so it never runs mid-microtask after DOM writes (D40). */
+  cancelPending: (() => void) | null
 }
 
 const loaders = new WeakMap<HTMLElement, LoaderState>()
@@ -113,68 +113,51 @@ function timingOf(lane: Element): LaneTiming {
   return { arrives: sharesOf(style, '--dsh-claude-dot-arrives'), leaves, fade }
 }
 
-/** The motion the stylesheet runs on one dot, read off the animation itself. */
-function clockOf(dot: Element): MotionClock {
-  const motion = dot.getAnimations().find((one): one is CSSAnimation => one instanceof CSSAnimation)
-  const effect = motion === undefined ? null : motion.effect
-  const time = motion === undefined ? null : motion.currentTime
-  if (motion === undefined || effect === null || time === null) {
-    throw new Error('chat-wait: a loader dot carries no motion to hand over (chat-wait.css)')
-  }
-  const timing = effect.getTiming()
-  const turn = typeof timing.duration === 'number' ? timing.duration : 0
-  if (turn <= 0) throw new Error('chat-wait: a loader motion has no turn to hand over on (chat-wait.css)')
-  // The motion's own clock: its delay is the phase it was handed, negative.
-  return { motion, turn, alternate: timing.direction === 'alternate', active: Number(time) - Number(timing.delay ?? 0) }
-}
-
-/**
- * How far through its own keyframes a motion stands at `time`, as the share of
- * them it has reached: an `alternate` motion plays them backwards every other
- * turn.
- */
-function shareAt(turn: number, alternate: boolean, time: number): number {
-  const passed = Math.floor(time / turn)
-  const through = (time - passed * turn) / turn
-  return alternate && passed % 2 === 1 ? 1 - through : through
-}
-
-/**
- * How long until the motion next stands at one of these shares. The window is a
- * whole cycle, which is the longest a dot of any motion can be from one of its
- * own moments.
- */
-function waitFor(clock: MotionClock, shares: number[]): number {
-  const step = 1
-  const cycle = clock.turn * (clock.alternate ? 2 : 1)
-  for (let waited = 0; waited <= cycle; waited += step) {
-    const share = shareAt(clock.turn, clock.alternate, clock.active + waited)
-    if (shares.some((one) => Math.abs(share - one) <= step / clock.turn)) return waited
-  }
-  throw new Error(`chat-wait: a loader motion never reaches ${shares.join('/')} (chat-wait.css)`)
-}
-
-/**
- * Where a dot's motion will stand it `wait` from now. The motion is moved there
- * and back inside one task, so no frame is ever drawn at the moment read; the
- * dot carries none of the hand-over's own animations while it is read.
- */
-function poseAt(dot: HTMLElement, clock: MotionClock, wait: number): Pose {
-  const now = clock.motion.currentTime
-  clock.motion.currentTime = Number(now) + wait
-  const style = getComputedStyle(dot)
-  const translate = style.translate === 'none' ? [] : style.translate.split(' ').map(parseFloat)
-  const scale = style.scale === 'none' ? [] : style.scale.split(' ').map(parseFloat)
-  clock.motion.currentTime = now
-  const originX = dot.offsetLeft + dot.offsetWidth / 2
-  const originY = dot.offsetTop + dot.offsetHeight
+/** Visual centre of the loader box, used as the pole of every swirl arc. */
+function centerOf(loader: HTMLElement): { x: number; y: number } {
   return {
-    x: originX + (translate[0] ?? 0),
-    y: originY + (translate[1] ?? 0),
-    originX,
-    originY,
-    scaleX: scale[0] ?? 1,
-    scaleY: scale[1] ?? scale[0] ?? 1,
+    x: (loader.clientWidth || 18) / 2,
+    y: (loader.clientHeight || 14) / 2,
+  }
+}
+
+/** Polar coordinates of a point relative to the loader's centre. */
+function polarOf(point: { x: number; y: number }, center: { x: number; y: number }): { r: number; theta: number } {
+  const dx = point.x - center.x
+  const dy = point.y - center.y
+  return { r: Math.hypot(dx, dy), theta: Math.atan2(dy, dx) }
+}
+
+/** Counter-clockwise angular sweep from one angle to another in screen coordinates. */
+function ccwDelta(fromTheta: number, toTheta: number): number {
+  const raw = (((toTheta - fromTheta) % TWO_PI) + TWO_PI) % TWO_PI
+  const ccw = raw - TWO_PI
+  return ccw > -Math.PI / 3 ? ccw - TWO_PI : ccw
+}
+
+/** Cost of pairing two dots on a counter-clockwise swirl: favours uniform sweep around TARGET_SWIRL. */
+function swirlCost(from: Pose, to: Pose, center: { x: number; y: number }): number {
+  const startPolar = polarOf(from, center)
+  const endPolar = polarOf(to, center)
+  const delta = ccwDelta(startPolar.theta, endPolar.theta)
+  return Math.abs(delta - TARGET_SWIRL) + Math.abs(endPolar.r - startPolar.r) * 0.08
+}
+
+/** World position along a counter-clockwise polar spiral at normalised progress `u`. */
+function swirlAt(
+  from: { r: number; theta: number },
+  to: { r: number; theta: number },
+  delta: number,
+  center: { x: number; y: number },
+  u: number,
+): { x: number; y: number } {
+  const eTheta = motionEaseAt('--dsh-claude-ease-dot-swirl', u)
+  const eRadius = motionEaseAt('--dsh-claude-ease-harmonic', u)
+  const radius = from.r + (to.r - from.r) * eRadius
+  const angle = from.theta + delta * eTheta
+  return {
+    x: center.x + radius * Math.cos(angle),
+    y: center.y + radius * Math.sin(angle),
   }
 }
 
@@ -222,11 +205,19 @@ function timelineNow(): number {
 
 /**
  * Start the motions of a lane that has just come back into the page at `start`,
- * the moment its hand-over measures every wait from, and read their clocks.
+ * or phase-locked so its `landShare` stands at `start + targetRel`, and read
+ * their clocks.
  */
-function anchor(dots: HTMLElement[], start: number): MotionClock[] {
+function anchor(dots: HTMLElement[], start: number, targetRel?: number, landShare = 0): MotionClock[] {
   return dots.map((dot) => {
-    clockOf(dot).motion.startTime = start
+    const clock = clockOf(dot)
+    if (targetRel === undefined) {
+      clock.motion.startTime = start
+    } else {
+      const offsetInTurn = landShare * clock.turn
+      const cycles = Math.ceil((targetRel - offsetInTurn) / clock.turn) + 1
+      clock.motion.startTime = start + targetRel - offsetInTurn - cycles * clock.turn
+    }
     return clockOf(dot)
   })
 }
@@ -254,8 +245,8 @@ function switchDot(dot: Element, shown: boolean, wait: number, start: number): A
 }
 
 /** The curve a lane's opening fade runs on, read from the token sheet (D9). */
-function openingEase(motion: WaitLoaderMotion): '--dsh-claude-ease-damped-in' | '--dsh-claude-ease-damped-out' {
-  return motion === 'bounce' ? '--dsh-claude-ease-damped-in' : '--dsh-claude-ease-damped-out'
+function openingEase(): '--dsh-claude-ease-damped-out' {
+  return '--dsh-claude-ease-damped-out'
 }
 
 /**
@@ -274,7 +265,7 @@ function open(loader: HTMLElement, to: WaitLoaderMotion) {
     handOverAnimation(dot, [{ opacity: 0 }, { opacity: 1 }], {
       duration: clock.turn * lane.fade,
       delay: lane.arrives.length === 0 ? 0 : waitFor(clock, lane.arrives),
-      easing: motionEase(openingEase(to)),
+      easing: motionEase(openingEase()),
       // Held at both ends: a dot stays hidden until its own moment comes, and
       // keeps the value it reached afterwards.
       fill: 'both',
@@ -283,31 +274,143 @@ function open(loader: HTMLElement, to: WaitLoaderMotion) {
 }
 
 /**
- * Morph the loader from one motion into the next (the file's header describes
- * the shape of it). Every wait below is measured from one moment, the start
- * every new animation is given, so a dot handed over is drawn at the frame its
- * still moment comes and nowhere else.
- *
- * @returns the hand-over's animations, which are all over once the last dot has
- *     landed in its new motion.
+ * Sample a counter-clockwise polar swirl as additive keyframes on an arriving
+ * dot, plus an optional flat hold between `swirlEnd` and `landEnd` so a
+ * synchronised arrival can rest on a level baseline before rippling into motion.
+ */
+function arrivingSwirlKeyframes(
+  sample: DotSampler,
+  fromPos: Pose,
+  toPos: Pose,
+  center: { x: number; y: number },
+  wait: number,
+  swirlEnd: number,
+  landEnd: number,
+): Keyframe[] {
+  const fromPolar = polarOf(fromPos, center)
+  const toPolar = polarOf(toPos, center)
+  const delta = ccwDelta(fromPolar.theta, toPolar.theta)
+  const total = Math.max(1, landEnd - wait)
+  const swirlSpan = Math.max(1, swirlEnd - wait)
+  const frames: Keyframe[] = []
+  for (let step = 0; step <= SWIRL_STEPS; step += 1) {
+    const u = step / SWIRL_STEPS
+    const t = wait + u * swirlSpan
+    const offset = (t - wait) / total
+    const target = u === 0 ? fromPos : u === 1 ? toPos : swirlAt(fromPolar, toPolar, delta, center, u)
+    const here = sample(t)
+    const dx = target.x - here.x
+    const dy = target.y - here.y
+    frames.push({
+      offset,
+      translate: step === SWIRL_STEPS && landEnd <= swirlEnd ? '0px 0px' : `${dx.toFixed(2)}px ${dy.toFixed(2)}px`,
+    })
+  }
+  if (landEnd > swirlEnd) {
+    const holdSpan = landEnd - swirlEnd
+    const holdSteps = Math.max(4, Math.ceil(holdSpan / HOLD_STEP_MS))
+    for (let step = 1; step <= holdSteps; step += 1) {
+      const t = swirlEnd + (step / holdSteps) * holdSpan
+      const offset = step === holdSteps ? 1 : (t - wait) / total
+      if (step === holdSteps) {
+        frames.push({ offset, translate: '0px 0px' })
+        continue
+      }
+      const here = sample(t)
+      frames.push({
+        offset,
+        translate: `${(toPos.x - here.x).toFixed(2)}px ${(toPos.y - here.y).toFixed(2)}px`,
+      })
+    }
+  }
+  return frames
+}
+
+/** Sample a counter-clockwise polar swirl as absolute translate keyframes on a spare leaving dot. */
+function spareSwirlKeyframes(
+  fromPos: Pose,
+  toPos: Pose,
+  center: { x: number; y: number },
+): Keyframe[] {
+  const fromPolar = polarOf(fromPos, center)
+  const toPolar = polarOf(toPos, center)
+  const delta = ccwDelta(fromPolar.theta, toPolar.theta)
+  const frames: Keyframe[] = []
+  for (let step = 0; step <= SWIRL_STEPS; step += 1) {
+    const u = step / SWIRL_STEPS
+    const target = u === 0 ? fromPos : u === 1 ? toPos : swirlAt(fromPolar, toPolar, delta, center, u)
+    const scaleX = fromPos.scaleX + (toPos.scaleX - fromPos.scaleX) * u
+    const scaleY = fromPos.scaleY + (toPos.scaleY - fromPos.scaleY) * u
+    frames.push({
+      offset: u,
+      translate: `${(target.x - fromPos.originX).toFixed(2)}px ${(target.y - fromPos.originY).toFixed(2)}px`,
+      scale: `${scaleX.toFixed(3)} ${scaleY.toFixed(3)}`,
+    })
+  }
+  return frames
+}
+
+/**
+ * Morph the loader from one motion into the next along coherent counter-clockwise
+ * polar swirls. Staggered departures landing on a synchronised lane (`cross`,
+ * `orbit`) share one arrival instant; synchronised departures landing on the
+ * wave (`bounce`) land together on the top baseline, hold briefly, and ripple
+ * downward in order. Landing on the walk (`line`), each dot's swirl lands a
+ * beat after the one before it and releases straight into the already-moving
+ * walk, so displacement starts promptly and asynchronously rather than waiting
+ * for every dot to reach a still end.
  */
 function morph(loader: HTMLElement, from: WaitLoaderMotion, to: WaitLoaderMotion): Animation[] {
   const start = timelineNow()
   const travel = motionMs('--dsh-claude-duration-dot-morph')
-  const ease = motionEase('--dsh-claude-ease-harmonic')
+  const settle = motionMs('--dsh-claude-duration-dot-settle')
+  const scaleEase = motionEase('--dsh-claude-ease-harmonic')
+  const center = centerOf(loader)
+  const fromEntry = laneEntry(from)
+  const toEntry = laneEntry(to)
   const timing = timingOf(laneOf(loader, from))
   const leaving = dotsOf(loader, from)
+  const leavingOrigins = leaving.map(originOf)
   const leavingClocks = leaving.map(clockOf)
+  const leavingSamplers = leaving.map((dot, at) => samplerOf(dot, leavingClocks[at], leavingOrigins[at]))
   const moments = leavingClocks.map((clock) => waitFor(clock, timing.leaves))
-  const stood = leaving.map((dot, at) => poseAt(dot, leavingClocks[at], moments[at]))
-  // The lane arriving comes back into the page, which starts its motion from the
-  // top, on the same clock as everything else here.
+  const stood = leavingSamplers.map((sample, at) => sample(moments[at]))
+  const maxMoment = Math.max(...moments)
+  const sharedSwirlEnd = maxMoment + travel
+  const waveSyncArrival = fromEntry.sync && to === 'bounce'
+  const lineWalkArrival = to === 'line'
+  const lineStagger = motionMs('--dsh-claude-period-dot-line') / 8
+  // The lane arriving comes back into the page, anchored so a synchronised lane
+  // stands on its rest pose at `sharedSwirlEnd` and a wave receiving a synchronised
+  // swirl launches from its top baseline after the brief hold. The walk keeps its
+  // own running clock (the stylesheet's negative delays phase the three dots), and
+  // each dot's swirl lands a beat after the one before it, straight into the moving
+  // walk — so displacement begins promptly and asynchronously, with no wait at an end.
   place(loader, to, from)
   const arriving = dotsOf(loader, to)
-  const clocks = anchor(arriving, start)
+  const arrivingOrigins = arriving.map(originOf)
+  const clocks = toEntry.sync
+    ? anchor(arriving, start, sharedSwirlEnd, toEntry.landShare)
+    : waveSyncArrival
+      ? anchor(arriving, start, sharedSwirlEnd + settle, 0)
+      : anchor(arriving, start)
+  const arrivingSamplers = arriving.map((dot, at) => samplerOf(dot, clocks[at], arrivingOrigins[at]))
+  const swirlEnds = arriving.map((_, at) => {
+    if (toEntry.sync || waveSyncArrival) return sharedSwirlEnd
+    if (lineWalkArrival) return sharedSwirlEnd + at * lineStagger
+    return moments[Math.min(at, moments.length - 1)] + travel
+  })
+  const landEnds = arriving.map((_, at) => {
+    if (toEntry.sync) return sharedSwirlEnd
+    if (waveSyncArrival) return sharedSwirlEnd + settle + at * (clocks[at].turn / 6)
+    return swirlEnds[at]
+  })
+  const pairTargets = arrivingSamplers.map((sample, at) => sample(landEnds[at]))
   const pairs = pairDots(leaving.length, arriving.length, (one, two) => {
-    const there = poseAt(arriving[two], clocks[two], moments[one])
-    return Math.hypot(there.x - stood[one].x, there.y - stood[one].y)
+    const target = toEntry.sync || waveSyncArrival || lineWalkArrival
+      ? pairTargets[two]
+      : arrivingSamplers[two](moments[one] + travel)
+    return swirlCost(stood[one], target, center)
   })
   // The first of an arriving dot's partners to stand still is the one it takes
   // the place of; any other meets it there afterwards.
@@ -321,36 +424,39 @@ function morph(loader: HTMLElement, from: WaitLoaderMotion, to: WaitLoaderMotion
       animations.push(switchDot(dot, false, moments[one], start))
       continue
     }
-    // A spare dot glides onto the partner already standing in for it, and is
-    // gone at the frame the two are one.
     const partner = pairs.find((pair) => pair[0] === one)
     if (partner === undefined) throw new Error('chat-wait: a loader dot was left out of the hand-over')
-    const meet = poseAt(arriving[partner[1]], clocks[partner[1]], moments[one] + travel)
-    const own = stood[one]
-    animations.push(handOverAnimation(dot, [
-      { translate: `${own.x - own.originX}px ${own.y - own.originY}px`, scale: `${own.scaleX} ${own.scaleY}` },
-      { translate: `${meet.x - own.originX}px ${meet.y - own.originY}px`, scale: `${meet.scaleX} ${meet.scaleY}` },
-    ], { duration: travel, delay: moments[one], easing: ease, fill: 'forwards' }, start))
-    animations.push(switchDot(dot, false, moments[one] + travel, start))
+    const arrivingAt = partner[1]
+    const endAt = toEntry.sync || waveSyncArrival ? sharedSwirlEnd : lineWalkArrival ? landEnds[arrivingAt] : moments[one] + travel
+    const meet = arrivingSamplers[arrivingAt](waveSyncArrival || lineWalkArrival ? landEnds[arrivingAt] : endAt)
+    const dur = Math.max(1, endAt - moments[one])
+    animations.push(handOverAnimation(
+      dot,
+      spareSwirlKeyframes(stood[one], meet, center),
+      { duration: dur, delay: moments[one], easing: 'linear', fill: 'forwards' },
+      start,
+    ))
+    animations.push(switchDot(dot, false, endAt, start))
   }
   for (const [at, dot] of arriving.entries()) {
     const lead = leads[at]
     const wait = moments[lead]
-    const here = poseAt(dot, clocks[at], wait)
-    const landed = poseAt(dot, clocks[at], wait + travel)
+    const swirlEnd = toEntry.sync || waveSyncArrival ? sharedSwirlEnd : lineWalkArrival ? swirlEnds[at] : wait + travel
+    const landEnd = toEntry.sync ? sharedSwirlEnd : waveSyncArrival ? landEnds[at] : swirlEnd
+    const landed = arrivingSamplers[at](landEnd)
     animations.push(switchDot(dot, true, wait, start))
-    // An offset added onto the motion's own path, shrinking to nothing: the dot
-    // starts where its partner stood and is moving with its new motion by the
-    // time it lands. Its size is carried from its partner's to the one its
-    // motion has for it on landing.
-    animations.push(handOverAnimation(dot, [
-      { translate: `${stood[lead].x - here.x}px ${stood[lead].y - here.y}px` },
-      { translate: '0px 0px' },
-    ], { duration: travel, delay: wait, easing: ease, composite: 'add' }, start))
-    animations.push(handOverAnimation(dot, [
-      { scale: `${stood[lead].scaleX} ${stood[lead].scaleY}` },
-      { scale: `${landed.scaleX} ${landed.scaleY}` },
-    ], { duration: travel, delay: wait, easing: ease }, start))
+    animations.push(handOverAnimation(
+      dot,
+      arrivingSwirlKeyframes(arrivingSamplers[at], stood[lead], landed, center, wait, swirlEnd, landEnd),
+      { duration: Math.max(1, landEnd - wait), delay: wait, easing: 'linear', composite: 'add' },
+      start,
+    ))
+    if (stood[lead].scaleX !== landed.scaleX || stood[lead].scaleY !== landed.scaleY) {
+      animations.push(handOverAnimation(dot, [
+        { scale: `${stood[lead].scaleX} ${stood[lead].scaleY}` },
+        { scale: `${landed.scaleX} ${landed.scaleY}` },
+      ], { duration: Math.max(1, swirlEnd - wait), delay: wait, easing: scaleEase }, start))
+    }
   }
   return animations
 }
@@ -393,39 +499,63 @@ function nextMotion(motion: WaitLoaderMotion): WaitLoaderMotion {
   return others[Math.floor(Math.random() * others.length)].motion
 }
 
-/** Arm the rotation: when it runs out, one of the other motions takes over. */
-function rotate(loader: HTMLElement, state: LoaderState) {
-  if (state.timer !== null) window.clearTimeout(state.timer)
-  const period = motionMs('--dsh-claude-period-dot-rotate')
-  state.timer = window.setTimeout(() => {
-    state.timer = null
-    if (!loader.isConnected) return
-    handOver(loader, state, state.motion, nextMotion(state.motion))
-    rotate(loader, state)
-  }, period)
+/** Drop any frame-queued hand-over on `state`. */
+function cancelPendingHandOver(state: LoaderState) {
+  if (state.cancelPending === null) return
+  state.cancelPending()
+  state.cancelPending = null
 }
 
 /**
- * Whether every dot of a lane carries the motion the stylesheet gives it. A
- * CSS animation does not run while its subtree is hidden, so a loader mounted
- * in a row the host is drawing and then hiding (or moving) reports none: the
- * opening is laid down on a later pass, when the row is in the page, rather
- * than throwing over a stylesheet that is perfectly good.
+ * Whether every dot of a lane carries the animation the stylesheet gives it. A
+ * CSS animation does not run while its subtree is hidden, so a loader mounted in
+ * a row the host is drawing and then hiding (or moving) reports none: the
+ * opening is laid down on a later pass, when the row is in the page, rather than
+ * throwing over a stylesheet that is perfectly good.
  */
 function motionsReady(loader: HTMLElement, motion: WaitLoaderMotion): boolean {
   const dots = dotsOf(loader, motion)
-  return dots.length > 0 && dots.every((dot) => dot.getAnimations().some((one) => one instanceof CSSAnimation))
+  return dots.length > 0 && dots.every((dot) => dot.getAnimations().length > 0)
 }
 
 /**
- * Set one loader going: one of its motions at random at once, then a new one
- * every `--dsh-claude-period-dot-rotate`, never the one already standing.
+ * Tell the loader whether the model is outputting right now (thinking, drawing
+ * up or running a call, writing its answer). The motion holds while the model
+ * outputs; the moment an output ends — the fall from outputting to silent — the
+ * next motion takes over on the next frame (D40), once the hand-over in play
+ * has stood for the minimum gap (`--dsh-claude-duration-dot-handover-gap`).
+ */
+export function setWaitLoaderOutputting(loader: HTMLElement, outputting: boolean) {
+  const state = loaders.get(loader)
+  if (state === undefined) return
+  const was = state.outputting
+  state.outputting = outputting
+  if (!was || outputting) return
+  if (motionReduced() || !loader.isConnected || state.cancelPending !== null) return
+  const now = timelineNow()
+  if (now - state.lastHandOverAt < motionMs('--dsh-claude-duration-dot-handover-gap')) return
+  // Schedule on the next frame so morph() never flushes style/layout inside a
+  // streaming microtask directly after DOM writes (D40).
+  state.cancelPending = requestFrame({
+    write() {
+      state.cancelPending = null
+      if (!loader.isConnected || loaders.get(loader) !== state || motionReduced()) return
+      state.lastHandOverAt = timelineNow()
+      handOver(loader, state, state.motion, nextMotion(state.motion))
+    },
+  })
+}
+
+/**
+ * Set one loader going on one of its motions at random. It holds that motion
+ * while the model outputs and takes another up only when an output ends past
+ * the minimum gap (setWaitLoaderOutputting), never the one already standing.
  *
  * @param loader - the loader leading the line.
  * @returns whether it started: false while the row is not drawn yet, which the
  *     caller is expected to try again on its next pass.
  */
-export function startWaitLoader(loader: HTMLElement) {
+export function startWaitLoader(loader: HTMLElement): boolean {
   const standing = loaders.get(loader)
   if (standing !== undefined) {
     // A loader whose opening never landed, because its row was hidden when the
@@ -435,11 +565,12 @@ export function startWaitLoader(loader: HTMLElement) {
     if (standing.started) return true
     if (motionReduced()) standing.motion = STILL_MOTION
     else if (!motionsReady(loader, standing.motion)) return false
-    start(loader, standing)
+    standing.started = true
+    handOver(loader, standing, null, standing.motion)
     return true
   }
   const opening = motionReduced() ? STILL_MOTION : LANES[Math.floor(Math.random() * LANES.length)].motion
-  const state: LoaderState = { motion: opening, timer: null, handOvers: 0, started: false }
+  const state: LoaderState = { motion: opening, handOvers: 0, started: false, outputting: false, lastHandOverAt: timelineNow(), cancelPending: null }
   loaders.set(loader, state)
   if (!motionReduced() && !motionsReady(loader, opening)) {
     // Recorded before the dots can be read: a row the host re-renders keeps the
@@ -447,33 +578,23 @@ export function startWaitLoader(loader: HTMLElement) {
     // it. The opening is laid down by a later call, once the row is in the page.
     return false
   }
-  start(loader, state)
-  return true
-}
-
-/** Lay the opening motion down and arm the rotation. */
-function start(loader: HTMLElement, state: LoaderState) {
   state.started = true
-  handOver(loader, state, null, state.motion)
-  // Under the Reduced choice the loader holds one frame and never takes another
-  // up: a rotation would be a visible jump with nothing moving the dots.
-  if (!motionReduced()) rotate(loader, state)
+  handOver(loader, state, null, opening)
+  return true
 }
 
 /**
  * Put one loader on the animation choice the reader holds now: under the
- * Reduced choice it rests on the still frame and takes no other motion up, and
- * otherwise its rotation is armed again. The choice can flip while a line
- * stands, and a timer armed under the other answer would fold the next motion
- * in place with nothing moving the dots.
+ * Reduced choice it rests on the still frame and takes no other motion up,
+ * otherwise it keeps the motion in play. The next output-end lays another down
+ * (setWaitLoaderOutputting); the choice can flip while a line stands, and a
+ * hand-over armed under the other answer would fold the next motion in place
+ * with nothing moving the dots.
  */
 export function resyncWaitLoader(loader: HTMLElement) {
   const state = loaders.get(loader)
   if (state === undefined) return
-  if (state.timer !== null) {
-    window.clearTimeout(state.timer)
-    state.timer = null
-  }
+  cancelPendingHandOver(state)
   dropHandOver(loader)
   if (motionReduced()) {
     state.motion = STILL_MOTION
@@ -481,13 +602,11 @@ export function resyncWaitLoader(loader: HTMLElement) {
     return
   }
   place(loader, state.motion, null)
-  rotate(loader, state)
 }
 
-/** Let go of one loader: a row leaving the page takes no timer with it. */
+/** Let go of one loader: a row leaving the page takes no hand-over with it. */
 export function releaseWaitLoader(loader: HTMLElement) {
   const state = loaders.get(loader)
-  if (state === undefined) return
-  if (state.timer !== null) window.clearTimeout(state.timer)
+  if (state !== undefined) cancelPendingHandOver(state)
   loaders.delete(loader)
 }

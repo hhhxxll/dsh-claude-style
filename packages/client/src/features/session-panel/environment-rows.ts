@@ -11,28 +11,41 @@ const h = React.createElement
 const PRESET = `[${PART_ATTR}~="header-label"]`
 
 /**
- * The machine the session runs on (D112): the row before the host's working
+ * The machine the session runs on (D113): the row before the host's working
  * folder, written on the first frame because nothing has to be asked for it.
  */
 export function ComputerRow() {
   return h(Row, { mark: h(ComputerMark), title: copy('thisComputer') })
 }
 
-/** The preset's own words and its description, as the header's label carries them (D112). */
+/** The preset's own words and its description, as the header's label carries them (D113). */
 function usePresetLabel() {
   const [preset, setPreset] = React.useState({ label: '', hint: '' })
   React.useEffect(() => {
-    const presets = observeMarker<HTMLElement>(PRESET)
+    let target: HTMLElement | null = null
+    let stopTarget: (() => void) | null = null
     const read = () => {
-      const node = presets.all()[0]
-      const label = (node?.textContent ?? '').trim()
-      const hint = (node?.getAttribute('title') ?? '').trim()
+      const label = (target?.textContent ?? '').trim()
+      const hint = (target?.getAttribute('title') ?? '').trim()
       setPreset(previous => (previous.label === label && previous.hint === hint ? previous : { label, hint }))
     }
-    const stop = subscribeMutations(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [PART_ATTR, 'title'] }, read)
-    read()
+    // Watch text and title mutations only on the marked header-label element
+    // itself rather than observing characterData across document.body (D40).
+    const syncTarget = () => {
+      const next = presets.all()[0] ?? null
+      if (next !== target) {
+        stopTarget?.()
+        target = next
+        stopTarget = target === null
+          ? null
+          : subscribeMutations(target, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title'] }, read)
+      }
+      read()
+    }
+    const presets = observeMarker<HTMLElement>(PRESET, syncTarget)
+    syncTarget()
     return () => {
-      stop()
+      stopTarget?.()
       presets.release()
     }
   }, [])
@@ -40,7 +53,7 @@ function usePresetLabel() {
 }
 
 /**
- * The preset closes the Environment section (D112): the header's own label
+ * The preset closes the Environment section (D113): the header's own label
  * steps aside while the panel shows, so this row is where its words are read,
  * and its hover card carries the preset's own description.
  */

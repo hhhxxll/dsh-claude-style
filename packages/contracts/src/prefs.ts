@@ -148,7 +148,7 @@ export const ONGOING_SIDES = [ONGOING_SIDE_LEFT, ONGOING_SIDE_RIGHT] as const
 export const CHAT_ANIMATIONS_OFF = 'off'
 
 /**
- * Where the composer's live statistics bar stands (D112): off, seated in the
+ * Where the composer's live statistics bar stands (D113): off, seated in the
  * toolbar when width permits and wrapping below otherwise (`footer`), or always
  * on its own line below (`inline`). The context popover and the session panel
  * carry the full session numbers in every mode.
@@ -156,7 +156,7 @@ export const CHAT_ANIMATIONS_OFF = 'off'
 export const STATS_POSITION_OFF = 'off'
 export const STATS_POSITION_FOOTER = 'footer'
 export const STATS_POSITION_INLINE = 'inline'
-/** Legacy values from before D112: `context` meant no composer bar, `rail` meant own line. */
+/** Legacy values from before D113: `context` meant no composer bar, `rail` meant own line. */
 export const STATS_POSITION_CONTEXT_LEGACY = 'context'
 export const STATS_POSITION_RAIL_LEGACY = 'rail'
 export const STATS_POSITIONS = [STATS_POSITION_OFF, STATS_POSITION_FOOTER, STATS_POSITION_INLINE] as const
@@ -233,7 +233,7 @@ export const BACKGROUND_OPACITY_DEFAULT = '100'
 export const BACKGROUND_OPACITY_MIN = 0
 export const BACKGROUND_OPACITY_MAX = 100
 
-/** Sodium starts `undecided` and appears off; only the reader or first matching probe decides it (D109). */
+/** Sodium starts `undecided` and appears off; only the reader or first matching probe decides it (D114). */
 export const SODIUM_ON = 'on'
 export const SODIUM_OFF = 'off'
 export const SODIUM_UNDECIDED = 'undecided'
@@ -250,6 +250,30 @@ export const PANEL_ID_MAX = 128
 export const PLUGINS_PANEL_ID = 'plugins'
 /** Custom-price storage limits; decimal text avoids losing entered digits to floats. */
 export const PRICE_ROWS_MAX = 32
+
+/** Storage cap choices for workspace rewind checkpoints. */
+export const REWIND_STORAGE_LIMIT_256MB = '256mb'
+export const REWIND_STORAGE_LIMIT_512MB = '512mb'
+export const REWIND_STORAGE_LIMIT_1GB = '1gb'
+export const REWIND_STORAGE_LIMIT_2GB = '2gb'
+export const REWIND_STORAGE_LIMITS = [
+  REWIND_STORAGE_LIMIT_256MB,
+  REWIND_STORAGE_LIMIT_512MB,
+  REWIND_STORAGE_LIMIT_1GB,
+  REWIND_STORAGE_LIMIT_2GB,
+] as const
+/** Longest accepted custom directory path for workspace rewind checkpoints. */
+export const REWIND_STORAGE_DIR_MAX = 512
+
+/** Convert a rewind storage limit preference value into bytes. */
+export function rewindStorageLimitBytes(value: string): number {
+  switch (value) {
+    case REWIND_STORAGE_LIMIT_256MB: return 256 * 1024 * 1024
+    case REWIND_STORAGE_LIMIT_1GB: return 1024 * 1024 * 1024
+    case REWIND_STORAGE_LIMIT_2GB: return 2 * 1024 * 1024 * 1024
+    default: return 512 * 1024 * 1024
+  }
+}
 
 /** Model rows keep id order by default; brand order puts recognised vendor lockups first. */
 export const MODEL_ORDER_ID = 'id'
@@ -389,14 +413,14 @@ export const PREFS = {
   /** Whether the percentage stands beside that face. */
   contextNumbers: { type: 'boolean', default: true },
   statsFooterAlign: { type: 'choice', values: STATS_FOOTER_ALIGNS, default: 'center' },
-  /** Session-level figures shown on the composer statistics bar across both placements (D112). */
+  /** Session-level figures shown on the composer statistics bar across both placements (D113). */
   statsFooterCounts: { type: 'boolean', default: false },
   statsFooterSpeed: { type: 'boolean', default: false },
   statsFooterTtft: { type: 'boolean', default: false },
   statsFooterCache: { type: 'boolean', default: true },
   statsFooterCost: { type: 'boolean', default: true },
   statsFooterTotal: { type: 'boolean', default: true },
-  /** How the statistics bar, context popover and session panel write token figures (D112). */
+  /** How the statistics bar, context popover and session panel write token figures (D113). */
   statsFooterTokenFormat: { type: 'choice', values: FOOTER_TOKEN_FORMATS, default: FOOTER_TOKEN_UNITS },
   /** Which official price table the session's cost follows, or off for no figure at all. */
   billingCurrency: { type: 'choice', values: BILLING_CHOICES, default: CURRENCY_CNY },
@@ -416,14 +440,20 @@ export const PREFS = {
   /** Leading uses the host slot; trailing leaves that slot available for third-party marks. */
   ongoingIndicatorSide: { type: 'choice', values: ONGOING_SIDES, default: ONGOING_SIDE_LEFT },
   turnNav: { type: 'boolean', default: true },
-  /** Whether a message the reader sent carries edit and retract beside its copy button (features/message-actions). */
-  messageActions: { type: 'boolean', default: true },
+  /** Whether a message the reader sent carries edit and retract beside its copy button (features/message-actions); default off. */
+  messageActions: { type: 'boolean', default: false },
+  /** Whether the host records workspace checkpoints for code restoration alongside message rewind. */
+  rewindCheckpoints: { type: 'boolean', default: true },
+  /** Maximum total disk budget kept for workspace rewind objects and file captures. */
+  rewindStorageLimit: { type: 'choice', values: REWIND_STORAGE_LIMITS, default: REWIND_STORAGE_LIMIT_512MB },
+  /** Optional absolute directory for workspace rewind objects and captures; blank uses the plugin home. */
+  rewindStorageDir: { type: 'text', default: '', max: REWIND_STORAGE_DIR_MAX },
   viewTabs: { type: 'boolean', default: true },
   hideToolbarOutsideConversation: { type: 'boolean', default: true },
   headerBand: { type: 'boolean', default: true },
   /** The account popover's restart row; the desktop shell alone offers it. */
   restartButton: { type: 'boolean', default: true },
-  /** Whether the skin's sections join the host's session panel (D112). */
+  /** Whether the skin's sections join the host's session panel (D113). */
   sessionPanel: { type: 'boolean', default: true },
   /** The legacy choice `off` means off. */
   chatAnimations: { type: 'boolean', default: true, legacy: { [CHAT_ANIMATIONS_OFF]: false } },

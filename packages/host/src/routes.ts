@@ -2,7 +2,7 @@
  * The plugin's host routes: everything the browser half cannot reach itself.
  *
  * These are the surfaces D75 describes — the model copy document, the webfonts,
- * the OS user, the HDSL account, the routed assets, session deletion, the usage
+ * the OS user, the routed assets, session deletion, the usage
  * and search roll-ups, the peak rate catalog and the reader's brand images — each
  * registered on the host's web server under this plugin's route prefix. Every
  * route is registered on its own: one path the web server refuses is reported,
@@ -12,22 +12,19 @@
  * the browser half addresses the same names.
  */
 import { PACKAGE_NAME } from '@dsh-claude-style/contracts/package'
-import { HDSL_PATH, HDSL_SKIN_PATH, PEAKRATE_PATH, PRICES_PATH, PROVIDER_ORDER_PATH, ROUTE_PREFIX, SESSION_COMPACT_PATH, SESSION_COST_PATH, SESSION_DELETE_PATH, SESSION_PANEL_PATH, SESSION_SEARCH_PATH, SOUND_PATH, USAGE_PATH, USERNAME_PATH, WEBFONTS_PATH } from '@dsh-claude-style/contracts/routes'
+import { PEAKRATE_PATH, PRICES_PATH, PROVIDER_ORDER_PATH, ROUTE_PREFIX, SESSION_COMPACT_PATH, SESSION_COST_PATH, SESSION_DELETE_PATH, SESSION_PANEL_PATH, SESSION_SEARCH_PATH, SOUND_PATH, USAGE_PATH, USERNAME_PATH, WEBFONTS_PATH } from '@dsh-claude-style/contracts/routes'
 import { OPTIONAL_WEBFONTS } from '@dsh-claude-style/contracts/webfonts'
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { userInfo } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { brandRoutes } from './brand.js'
 import { appearanceOverlayRoutes } from './appearance-overlays.js'
 import type { DshContext, DshPeerScope, DshRequest, DshResponse, DshRoute, DshScope } from '@dsh-claude-style/engine/node/dsh'
 import { harnessPath } from '@dsh-claude-style/engine/node/harness-home'
-import { pluginPath } from './harness-home.js'
+import { packageRoot, pluginPath } from './paths.js'
 import { fenceRefused, methodRefused, readRequestBody, refusalOf, sendJson } from '@dsh-claude-style/engine/node/http'
 import { clampSoundVolume, isSoundName, playSystemSound, soundCapability } from './sound.js'
 import { createStaticFiles } from '@dsh-claude-style/engine/node/static-files'
-import { createHdslAccount } from './hdsl.js'
-import type { HdslReading } from './hdsl.js'
-import { packageRoot } from './package-root.js'
 import { harnessResolver, providerOrderAnswer } from './provider-order.js'
 import { createPeakRate } from './peakrate.js'
 import { createPrices } from './prices.js'
@@ -37,7 +34,8 @@ import { billingRowsOf, createSessionCost } from './session-cost.js'
 import { createSessionPanel } from './session-panel.js'
 import { compactSession } from './session-compact.js'
 import { sessionDirectoryName } from './session-name.js'
-import { createUsage } from './usage.js'
+import { createUsage, type UsageService } from './usage.js'
+import type { HostConfigSource } from './session-rewind-config.js'
 import { SessionRewind } from './session-rewind.js'
 import { sessionRewindRoutes } from './session-rewind-routes.js'
 import { HOME_SESSION_SCOPE_ACTIVE, HOME_SESSION_SCOPE_ALL, HOME_SESSION_SCOPE_WORKSPACE } from '@dsh-claude-style/contracts/prefs'
@@ -262,7 +260,7 @@ async function deleteSession(ctx: DshContext, req: DshRequest, res: DshResponse,
  * @param scope - the inject scope that carries the `webServer` declaration, or
  *     `ctx` itself on a host whose context injects nothing.
  */
-export function registerRoutes(ctx: DshContext, scope: DshScope) {
+export function registerRoutes(ctx: DshContext, scope: DshScope, config?: HostConfigSource, sharedUsage?: UsageService) {
   // The built output and the bundled fonts hang off the plugin package's own
   // directory; the fonts a user drops in live under the harness home.
   const root = packageRoot()
@@ -290,14 +288,14 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
       report('web server unavailable', new Error('the host carries no webServer service, so no route of this plugin is registered'))
       return
     }
-    const usage = createUsage(ctx)
-    const hdsl = createHdslAccount(ctx)
+    const ownsUsage = sharedUsage === undefined
+    const usage = sharedUsage ?? createUsage(ctx)
     const sessionSearch = createSessionSearch(ctx)
     const peakrate = createPeakRate(ctx)
     const prices = createPrices(ctx)
     const sessionCost = createSessionCost(ctx, prices)
     const sessionPanel = createSessionPanel(ctx, sessionCost)
-    const sessionRewind = new SessionRewind(ctx)
+    const sessionRewind = new SessionRewind(ctx, config)
     // The listener is what makes a total O(1) after the first read; the
     // snapshot loads on the first ask, so a reader who never opens the figures
     // never reaches the repository.
@@ -446,39 +444,6 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
       void playSoundRequest(req, res).catch((error: unknown) => fail(res, error))
     })
 
-    // Read-only and same-origin only; the player's avatar path is dropped
-    // here: the browser half needs a picture, not the home directory it
-    // lives in.
-    registerGuarded('HDSL account', 'exact', HDSL_PATH, ['GET', 'HEAD'], (_req, res) => {
-      sendPayload(res, hdsl.read().then((profile: HdslReading) => {
-        const { skinFile, ...account } = profile
-        return account
-      }))
-    })
-
-    // The player's own avatar. The path comes from the environment and
-    // never from the request, so this route cannot be pointed anywhere; a
-    // missing file is a 404 and the browser half falls back to the brand
-    // mark.
-    registerGuarded('HDSL skin', 'exact', HDSL_SKIN_PATH, ['GET', 'HEAD'], (req, res) => {
-      // A failed read propagates to the web server, which logs it and answers.
-      return hdsl.read().then((profile: HdslReading) => {
-        // A file removed under the launcher is a 404 like no file at all.
-        if (typeof profile.skinFile !== 'string' || !existsSync(profile.skinFile)) {
-          res.writeHead(404, { 'cache-control': 'no-store' })
-          res.end()
-          return
-        }
-        const body = readFileSync(profile.skinFile)
-        res.writeHead(200, {
-          'content-type': 'image/png',
-          'content-length': String(body.byteLength),
-          'cache-control': 'no-cache',
-        })
-        res.end(req.method === 'HEAD' ? undefined : body)
-      })
-    })
-
     register('session delete', {
       kind: 'exact',
       path: SESSION_DELETE_PATH,
@@ -586,7 +551,7 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
         const params = new URL(req.url ?? '/', 'http://local').searchParams
         // `?live=1` asks past the kept answer: the page wakes its reading on every
         // figure the host lands, and a cache hit would hand it the numbers the
-        // wake was meant to replace (D112).
+        // wake was meant to replace (D113).
         sendPayload(res, sessionPanel.get(sessionId, readBillingRows(params), params.get('live') === '1').then(value => ({ value })))
       },
     })
@@ -614,12 +579,13 @@ export function registerRoutes(ctx: DshContext, scope: DshScope) {
     register(appearanceOverlays.label, appearanceOverlays.route)
 
     return () => {
-      usage.dispose()
+      if (ownsUsage) usage.dispose()
       peakrate.dispose()
       prices.dispose()
       sessionCost.dispose()
       sessionSearch.dispose()
       sessionPanel.dispose()
+      sessionRewind.dispose()
       // One route's disposer failing must not keep the others registered
       // (D12); the failure is reported.
       for (const dispose of disposers) {

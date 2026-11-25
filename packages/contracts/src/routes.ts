@@ -46,12 +46,6 @@ export function assetUrlUnder(baked: string, deployRoot: string | null): string 
 /** One-shot host OS user route; the browser half caches the response and never polls. */
 export const USERNAME_PATH = `${ROUTE_PREFIX}/username`
 
-/** Forwards the launcher's `HDSL_` environment metadata, which browser code cannot read. */
-export const HDSL_PATH = `${ROUTE_PREFIX}/hdsl`
-
-/** The player's own avatar PNG, forwarded; the absolute path never leaves the host half. */
-export const HDSL_SKIN_PATH = `${ROUTE_PREFIX}/hdsl-skin.png`
-
 /** Deletes stored session data and its archive id; the browser has no host deletion API. */
 export const SESSION_DELETE_PATH = `${ROUTE_PREFIX}/session-delete`
 
@@ -110,7 +104,7 @@ export const WEBFONTS_PATH = `${ROUTE_PREFIX}/webfonts`
 /** `GET` reports system-cue capability and `POST` plays one using OS files (D89). */
 export const SOUND_PATH = `${ROUTE_PREFIX}/sound`
 
-/** `?id=` selects the session; the answer is the session panel sections' folded data (D112). */
+/** `?id=` selects the session; the answer is the session panel sections' folded data (D113). */
 export const SESSION_PANEL_PATH = `${ROUTE_PREFIX}/session-panel`
 
 /** `POST` with a session id compacts that session's own history through the host's compaction seam (D100). */
