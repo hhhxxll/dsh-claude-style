@@ -20,6 +20,7 @@ import type { ViewTabsHandle } from '../features/view-tabs/view-tabs'
 export interface Handles {
   brand: FeatureHandle
   composer: ComposerHandle
+  composerMarkdown: FeatureHandle
   questionCard: FeatureHandle
   homeLayout: FeatureHandle
   homeRipple: FeatureHandle
@@ -59,7 +60,6 @@ export interface Handles {
   rightbarFit: FeatureHandle
   sessionPanel: FeatureHandle
   bottomPanelFit: FeatureHandle
-  conversationWidth: FeatureHandle
   rowSkip: FeatureHandle
   sessionTitle: FeatureHandle
   settingsNav: FeatureHandle

@@ -40,7 +40,24 @@ const DESKTOP_PAGE = typeof document === 'undefined'
  * (packages/host/src/restart.ts): the browser half only asks and then waits
  * for the new boot to serve the page.
  */
-export function install(ctx: HostContext, ui: FeatureUi<typeof manifest>) {
+/**
+ * The restart entry.
+ *
+ * It registers a slot entry in the footer and opens the confirmation dialog the
+ * reader presses, then polls the host half's route until the new boot answers.
+ * Without the takeover the same entry stands in the footer as an icon button.
+ *
+ * The dialog is the host's own Modal, mounted through a root of its own: the
+ * entry's own box is hidden by the takeover, so nothing the feature draws can
+ * live inside it. The restart itself is the host half's route
+ * (packages/host/src/restart.ts): the browser half only asks and then waits
+ * for the new boot to serve the page.
+ *
+ * The scheduler's contract hands every feature its own `ui` surface; this one
+ * paints into the shared footer slot and opens a dialog instead, so the handle
+ * goes unread here.
+ */
+export function install(ctx: HostContext, _ui: FeatureUi<typeof manifest>) {
   /** The seat the button registers in. */
   const FOOTER_SLOT = 'sidebar.footer.action'
   /** The dialog's own mount, kept while the feature stands. */

@@ -22,6 +22,7 @@ export {
   CONTEXT_RAMP_MODE_DEFAULT,
 } from './context-ramp'
 import { SOUND_LEVELS, SOUND_LEVEL_OFF } from './sound'
+import { clampFontStack, FONT_NAME_MAX, FONT_STACK_MAX } from './typeface'
 
 /* ---------- the value vocabulary ---------- */
 
@@ -173,12 +174,6 @@ export const CONTEXT_DISPLAY_RING = 'ring'
 export const CONTEXT_DISPLAY_RING_RAMP_LEGACY = 'ring-ramp'
 export const CONTEXT_DISPLAY_RING_BAND_LEGACY = 'ring-band'
 export const CONTEXT_DISPLAYS = [CONTEXT_DISPLAY_PIE, CONTEXT_DISPLAY_RING] as const
-
-/** How wide the conversation column draws, as a factor of the width the host gives it. */
-export const CONVERSATION_WIDTH_FULL = '1'
-export const CONVERSATION_WIDTH_THREE_QUARTERS = '0.75'
-export const CONVERSATION_WIDTH_HALF = '0.5'
-export const CONVERSATION_WIDTHS = [CONVERSATION_WIDTH_FULL, CONVERSATION_WIDTH_THREE_QUARTERS, CONVERSATION_WIDTH_HALF] as const
 
 /** The room under the conversation's composer: the host's own, or one of the skin's two. */
 export const COMPOSER_GAP_COMPACT = 'compact'
@@ -348,6 +343,8 @@ export const PREFS = {
   /** The legacy boolean `false` maps to no popover. */
   autoPopover: { type: 'choice', values: AUTO_POPOVER_SCOPES, default: AUTO_POPOVER_ALL, legacy: { false: AUTO_POPOVER_OFF } },
   composerScope: { type: 'choice', values: COMPOSER_SCOPES, default: COMPOSER_SCOPE_ALL },
+  /** Render a sanitized live Markdown preview below the composer draft. */
+  composerMarkdown: { type: 'boolean', default: false },
   /** Whether the host's question card is redrawn and moved to the end of the conversation; off leaves it in the composer as the host draws it. */
   questionCard: { type: 'boolean', default: true },
   modelPicker: { type: 'boolean', default: true },
@@ -381,7 +378,10 @@ export const PREFS = {
   /** The background fill's opacity as a percentage, between BACKGROUND_OPACITY_MIN and BACKGROUND_OPACITY_MAX. */
   backgroundOpacity: { type: 'text', default: BACKGROUND_OPACITY_DEFAULT, max: 3 },
   typeface: { type: 'choice', values: TYPEFACES, default: TYPEFACE_CLAUDE },
-  conversationWidth: { type: 'choice', values: CONVERSATION_WIDTHS, default: CONVERSATION_WIDTH_FULL },
+  /** Prioritized custom font families prepended to each typography role; empty follows `typeface`. */
+  fontProse: { type: 'list', default: [], max: FONT_STACK_MAX, entryMax: FONT_NAME_MAX, drop: [] },
+  fontUi: { type: 'list', default: [], max: FONT_STACK_MAX, entryMax: FONT_NAME_MAX, drop: [] },
+  fontCode: { type: 'list', default: [], max: FONT_STACK_MAX, entryMax: FONT_NAME_MAX, drop: [] },
   composerBottomGap: { type: 'choice', values: COMPOSER_GAPS, default: COMPOSER_GAP_THEME },
   /** The mascot on the composer; the resolved one rides the document. */
   mascot: { type: 'choice', values: MASCOTS, default: MASCOT_BRAND },
@@ -439,7 +439,6 @@ export const PREFS = {
   ongoingIndicator: { type: 'choice', values: ONGOING_INDICATORS, default: ONGOING_INDICATOR_BREATHE },
   /** Leading uses the host slot; trailing leaves that slot available for third-party marks. */
   ongoingIndicatorSide: { type: 'choice', values: ONGOING_SIDES, default: ONGOING_SIDE_LEFT },
-  turnNav: { type: 'boolean', default: true },
   /** Whether a message the reader sent carries edit and retract beside its copy button (features/message-actions); default off. */
   messageActions: { type: 'boolean', default: false },
   /** Whether the host records workspace checkpoints for code restoration alongside message rewind. */
@@ -534,11 +533,16 @@ export function clampPrefs(value: unknown): Prefs {
     if (!Array.isArray(list)) continue
     section[key] = list.map(entry => {
       if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry
+      // An entry no serializer can carry comes back as itself, and clampPref's
+      // list case keeps strings only: the stored list drops this entry.
       try { return JSON.stringify(entry) } catch { return entry }
     })
   }
   const out: Record<string, unknown> = {}
   for (const [key, spec] of Object.entries(PREFS) as [PrefKey, PrefSpec][]) out[key] = clampPref(spec, section[key])
+  out.fontProse = clampFontStack(section.fontProse)
+  out.fontUi = clampFontStack(section.fontUi)
+  out.fontCode = clampFontStack(section.fontCode)
   out.contextRamp = normalizeContextRamp(out.contextRamp)
   if (section.contextDisplay === CONTEXT_DISPLAY_RING_BAND_LEGACY && section.contextRampMode === undefined) {
     out.contextRampMode = CONTEXT_RAMP_MODE_CLASSIC

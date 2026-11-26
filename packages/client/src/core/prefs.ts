@@ -3,6 +3,7 @@ import { BACKGROUND_OPACITY_ATTR, BACKGROUND_OPACITY_MAX, BACKGROUND_OPACITY_VAR
 import { backgroundOpacityOf, projectBackgroundOpacity } from '../shared/background-opacity'
 import { interfaceFontSizeOf, projectInterfaceFontSize } from '../shared/interface-font-size'
 import { pageZoomOf, pageZoomText, projectPageZoomFactor } from '../shared/page-zoom'
+import { clearCustomTypefaces, projectCustomTypefaces } from '../shared/typeface'
 import type { PrefKey, Prefs } from '../constants'
 import type { HostContext } from '@dsh-claude-style/engine/host'
 import { clampPrefs, migrationWriteBack, PALETTE_PRESETS } from '@dsh-claude-style/contracts/prefs'
@@ -13,6 +14,7 @@ import { notifyAll } from '@dsh-claude-style/engine/notify'
 import { createSettingsBinding } from '@dsh-claude-style/engine/settings-binding'
 import { pageOwner } from '../shared/visual-owner'
 import { paletteCardOf } from '../shared/palette-scheme'
+import { clearDocumentMarks, installDocumentMarks, mirrorDocumentMarks } from './root-mirror'
 
 /** Record fields whose UI edits always use the overlay, independent of their storage layer. */
 const RECORD_FIELDS = new Set<PrefKey>(['paletteSchemes', 'paletteColors', 'brandingPresets', 'brandingPreset'])
@@ -155,6 +157,9 @@ const MIRRORS = [
 /** Every attribute the mirror writes, plus the animation answer `writeMotionAttribute` resolves. */
 const MIRROR_ATTRS: readonly string[] = [...MIRRORS.map(mirror => mirror.attr), MOTION_ATTR]
 
+/** The host-theme subscription of the document element's mirror, opened with the first write (core/root-mirror.ts). */
+let stopDocumentMarks: (() => void) | null = null
+
 /** Update state even while yielded, but write attributes only on our page; notify after mirroring (D74). */
 export function adoptPrefs(next: Prefs) {
   prefs = next
@@ -171,7 +176,14 @@ export function adoptPrefs(next: Prefs) {
     // The canvas fills' opacity rides the same channel: the property is written
     // from the attribute here, like the scale above.
     projectBackgroundOpacity()
+    projectCustomTypefaces(next)
     writeMotionAttribute(next.motion)
+    // After the body marks: a rule painting the document reads the copy on
+    // <html> (core/root-mirror.ts). The sheet mounts after this call (entry.ts),
+    // so the copy stands before the generation's first paint; the host flips its
+    // own theme attribute under the same subscription.
+    if (stopDocumentMarks === null) stopDocumentMarks = installDocumentMarks()
+    else mirrorDocumentMarks()
   }
   notifyAll(prefsListeners, next)
 }
@@ -179,9 +191,17 @@ export function adoptPrefs(next: Prefs) {
 /** Take back every attribute adoptPrefs mirrors onto the document: the page goes back to the host (entry.ts). */
 export function clearPrefsAttributes() {
   for (const name of MIRROR_ATTRS) document.body.removeAttribute(name)
+  // The document element's copy is the same marks, so it goes with them; the
+  // host's theme watch belongs to this generation and ends here.
+  if (stopDocumentMarks !== null) {
+    stopDocumentMarks()
+    stopDocumentMarks = null
+  }
+  clearDocumentMarks()
   writeBodyProperty(PAGE_ZOOM_VAR, null)
   writeBodyProperty(INTERFACE_FONT_SIZE_VAR, null)
   writeBodyProperty(BACKGROUND_OPACITY_VAR, null)
+  clearCustomTypefaces()
 }
 
 /** Whether the operating system asks for reduced motion right now. */
