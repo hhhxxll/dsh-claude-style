@@ -15,7 +15,7 @@ import type manifest from './chat-follow.manifest'
  * dsh-chat-ux. Both ride one preference, as they do upstream.
  *
  * The watch that drives the stream slide is in follow-guard.ts; the slide
- * itself is in slide-motion.ts and slide-sync.ts; every position write is the
+ * itself is in stream-slide.ts; every position write is the
  * scroll owner's (packages/engine/src/scroll-owner.ts, D40); the catch-up
  * inside a capped body is in process-follow.ts.
  */
@@ -55,8 +55,9 @@ export function install(_ctx: HostContext, ui: FeatureUi<typeof manifest>) {
     measure() {
       passPlacement = readPlacement()
     },
-    measureReposition() {
-      viewportPlacement = readPlacement()
+    /** The button sits by the composer card and the scroller's boxes, which only a resize moves. */
+    measureReposition(reason) {
+      if (reason === 'resize') viewportPlacement = readPlacement()
     },
     sync() {
       const placement = passPlacement
@@ -64,11 +65,12 @@ export function install(_ctx: HostContext, ui: FeatureUi<typeof manifest>) {
       writeFollowTail(tailStamp, placement)
     },
     /**
-     * A viewport change was measured in its frame's read phase; a composer card
-     * resizing is reported after that layout, so it reads here and writes on.
+     * A resize was measured in its frame's read phase; a composer card resizing
+     * is reported after that layout, so it reads here and writes on.
      */
     reposition(reason) {
-      const placement = reason === 'viewport' && viewportPlacement !== null ? viewportPlacement : readPlacement()
+      if (reason === 'scroll') return
+      const placement = reason === 'resize' && viewportPlacement !== null ? viewportPlacement : readPlacement()
       viewportPlacement = null
       writeFollowTail(tailStamp, placement)
     },

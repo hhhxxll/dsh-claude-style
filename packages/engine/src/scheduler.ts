@@ -16,6 +16,11 @@ import { skin } from './skin'
 /** Why the scheduler asks a feature to close. Features ignore the reasons they do not act on. */
 export type CloseReason = 'outside' | 'escape' | 'composer'
 
+/** What moved the viewport's boxes in one coalesced frame: a resize, or only scrolls. */
+export type ViewportReason = 'resize' | 'scroll'
+/** Why the scheduler asks a feature to re-place what it pinned. */
+export type RepositionReason = ViewportReason | 'composer'
+
 /**
  * A feature's handle on the shared `ui` registry. Every hook is optional: the
  * scheduler calls the ones a feature implements and skips the rest (D76).
@@ -44,14 +49,19 @@ export interface FeatureHandle {
   onInput?(target: EventTarget | null): void
   /** Every focusin, after the composer route. */
   onFocusIn?(target: HTMLElement): void
-  /** `'viewport'` (page scroll or resize) or `'composer'` (the composer card changed size). */
-  reposition?(reason: 'viewport' | 'composer'): void
   /**
-   * The read phase of the frame a page scroll or resize repositions in, before
-   * every feature's `reposition('viewport')` (D40): a feature that pins boxes
-   * reads them here, so no feature's reposition forces a layout under another's.
+   * Boxes may have moved: `'resize'` (the window changed size), `'scroll'`
+   * (something scrolled; `scrolled` holds what did, and no size changed) or
+   * `'composer'` (the composer card changed size). A popover anchored to a
+   * trigger follows every reason; work that follows sizes skips `'scroll'`.
    */
-  measureReposition?(): void
+  reposition?(reason: RepositionReason, scrolled: readonly EventTarget[]): void
+  /**
+   * The read phase of the frame a scroll or resize repositions in, before
+   * every feature's `reposition` (D40): a feature that pins boxes reads them
+   * here, so no feature's reposition forces a layout under another's.
+   */
+  measureReposition?(reason: ViewportReason): void
   /** The locale, the preferences or the model copy changed. */
   onCopyChange?(): void
   /** Every keydown, after the Esc route; a feature that takes the key calls `event.preventDefault()` itself. */
@@ -66,8 +76,6 @@ export interface FeatureHandle {
 export interface SchedulerCalls {
   /** Ask for a pass on the next frame (installScheduler). */
   schedule?: () => void
-  /** Rebuild the event/pass indexes after a feature handle joins or leaves. */
-  refreshHooks?: () => void
   /** Switch one feature off for the rest of this generation. */
   retire: (name: string) => void
 }
@@ -126,43 +134,25 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
     return ui[name]
   }
 
-  type HookEntry = { handle: FeatureHandle, call: (...args: unknown[]) => void }
-  /** Only live handles implementing a hook, in FEATURES order. */
-  const hookIndex = new Map<FeatureHook, HookEntry[]>()
-  let closeOwners: Name[] = []
-  let measureNames: Name[] = []
-  let syncNames: Name[] = []
-
-  function rebuildHooks() {
-    hookIndex.clear()
-    closeOwners = []
-    measureNames = []
-    syncNames = []
+  /**
+   * Call one hook on every installed feature that implements it, in FEATURES
+   * order. The handles are read at the call, so a feature switched on or off
+   * during the generation is heard or skipped without any index to keep. Each
+   * call is isolated (D12): one route that throws must not keep the rest of the
+   * page's features from hearing the same event.
+   */
+  function dispatch<K extends FeatureHook>(hook: K, ...args: Parameters<NonNullable<FeatureHandle[K]>>) {
     for (const name of features) {
       const handle = handleOf(name)
-      if (!handle) continue
-      if (typeof handle.measure === 'function') measureNames.push(name)
-      if (typeof handle.sync === 'function') syncNames.push(name)
-      if (typeof handle.owns === 'function' && typeof handle.close === 'function') closeOwners.push(name)
-      for (const hook of ['onPointerDown', 'close', 'onInput', 'onFocusIn', 'reposition', 'measureReposition', 'onCopyChange', 'onKey', 'onActivity'] as FeatureHook[]) {
-        const call = handle[hook] as ((...args: unknown[]) => void) | undefined
-        if (typeof call !== 'function') continue
-        const entries = hookIndex.get(hook) ?? []
-        entries.push({ handle, call })
-        hookIndex.set(hook, entries)
+      const call = handle?.[hook] as ((...args: unknown[]) => void) | undefined
+      if (!handle || typeof call !== 'function') continue
+      try {
+        call.apply(handle, args)
+      } catch (error) {
+        reportError(error)
       }
     }
   }
-
-  /** Call one hook on its live subscribers, in FEATURES order, isolating failures (D12). */
-  function dispatch<K extends FeatureHook>(hook: K, ...args: Parameters<NonNullable<FeatureHandle[K]>>) {
-    for (const entry of hookIndex.get(hook) ?? []) {
-      try { entry.call.apply(entry.handle, args) } catch (error) { reportError(error) }
-    }
-  }
-
-  ui.refreshHooks = rebuildHooks
-  rebuildHooks()
 
   /** The reader is at the page: every feature with an `onActivity` hears it. */
   function onGlobalActivity() {
@@ -175,7 +165,7 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
     // A press a feature does not own closes it; features without an `owns`
     // keep their own dismiss route. One feature's close throwing must not keep
     // the others from closing (D12).
-    for (const name of closeOwners) {
+    for (const name of features) {
       const handle = handleOf(name)
       if (!handle || typeof handle.owns !== 'function' || typeof handle.close !== 'function') continue
       try {
@@ -226,25 +216,44 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
   document.addEventListener('compositionend', onComposerInput, true)
   document.addEventListener('focusin', onGlobalFocusIn, true)
 
-  // Fixed popovers are anchored to their trigger, and page scroll or a resize
+  // Fixed popovers are anchored to their trigger, and a scroll or a resize
   // moves that anchor, so whichever is open re-resolves it in the same frame.
   // Scroll fires per frame at most, and a window drag fires far faster: the
-  // callbacks are coalesced into one frame the way the pass is (D40).
+  // callbacks are coalesced into one frame the way the pass is (D40). A frame
+  // with a resize in it is a resize; otherwise it is a scroll, handed the
+  // targets that scrolled, so work that follows sizes skips a frame that only
+  // moved content — the host scrolls a hovered sidebar title every frame.
   let cancelViewportFrame: (() => void) | null = null
-  function onFixedPopoverViewportChange() {
+  let viewportResized = false
+  // Per frame: the targets that scrolled since the frame was queued, dropped
+  // when its write phase hands them on or the scheduler stops.
+  let scrolledTargets: EventTarget[] = []
+  function queueViewportFrame() {
     if (cancelViewportFrame !== null) return
     cancelViewportFrame = requestFrame({
       read() {
-        dispatch('measureReposition')
+        dispatch('measureReposition', viewportResized ? 'resize' : 'scroll')
       },
       write() {
         cancelViewportFrame = null
-        dispatch('reposition', 'viewport')
+        const reason = viewportResized ? 'resize' : 'scroll'
+        const scrolled = scrolledTargets
+        viewportResized = false
+        scrolledTargets = []
+        dispatch('reposition', reason, scrolled)
       },
     })
   }
-  window.addEventListener('resize', onFixedPopoverViewportChange)
-  window.addEventListener('scroll', onFixedPopoverViewportChange, true)
+  function onViewportResize() {
+    viewportResized = true
+    queueViewportFrame()
+  }
+  function onViewportScroll(event: Event) {
+    if (event.target !== null && !scrolledTargets.includes(event.target)) scrolledTargets.push(event.target)
+    queueViewportFrame()
+  }
+  window.addEventListener('resize', onViewportResize)
+  window.addEventListener('scroll', onViewportScroll, true)
 
   // A locale switch has to rebuild rows a popover already painted, so the copy
   // sources subscribe here rather than being read at render time only.
@@ -261,7 +270,6 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
   // defaults with the stored values.
   const copyUnsubscribes = sources.copyChange.map((source) => source(onCopyChange))
   sources.start()
-  rebuildHooks()
 
   // Under "follow the system", the system's own reduced-motion flip is a
   // preference change like any other.
@@ -281,7 +289,7 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
   let stopCardSize: (() => void) | null = null
   // The card resizing moves the anchors pinned to it with no window resize:
   // re-pin in the same frame, or a JS-pinned control trails the reflow.
-  const onCardResize = () => { dispatch('reposition', 'composer') }
+  const onCardResize = () => { dispatch('reposition', 'composer', []) }
 
   /** Failed passes in a row after which one of a feature's hooks is switched off. */
   const FAILURE_LIMIT = 3
@@ -371,7 +379,7 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
         measured = true
         if (stopped) return
         const content = passContentOnly
-        for (const name of measureNames) {
+        for (const name of features) {
           if (content && handleOf(name)?.skipOnContentOnly === true) continue
           runMeasure(name)
         }
@@ -399,7 +407,7 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
             runMeasure(name)
           }
         }
-        for (const name of syncNames) {
+        for (const name of features) {
           if (content && handleOf(name)?.skipOnContentOnly === true) continue
           runSync(name)
         }
@@ -448,10 +456,12 @@ export function installScheduler<Name extends string>(ctx: HostContext, ui: Sche
     cancelPass = null
     if (cancelViewportFrame !== null) cancelViewportFrame()
     cancelViewportFrame = null
+    viewportResized = false
+    scrolledTargets = []
     scheduled = false
     clearInterval(clockTimer)
-    window.removeEventListener('resize', onFixedPopoverViewportChange)
-    window.removeEventListener('scroll', onFixedPopoverViewportChange, true)
+    window.removeEventListener('resize', onViewportResize)
+    window.removeEventListener('scroll', onViewportScroll, true)
     if (localeUnsubscribe !== null) localeUnsubscribe()
     for (const stop of copyUnsubscribes) stop()
     motionQuery.removeEventListener('change', onSystemMotionChange)
