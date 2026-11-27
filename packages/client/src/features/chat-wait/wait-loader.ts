@@ -1,3 +1,4 @@
+import { buildElement, rendered } from '@dsh-claude-style/engine/dom'
 import { requestFrame } from '@dsh-claude-style/engine/frame'
 import { motionReduced } from '../../core/prefs'
 import { motionEase, motionEaseAt, motionMs } from '../../shared/motion'
@@ -471,15 +472,18 @@ function handOver(loader: HTMLElement, state: LoaderState, from: WaitLoaderMotio
   dropHandOver(loader)
   state.motion = to
   const handOvers = ++state.handOvers
-  if (from === null) {
-    // Under the Reduced choice there is no motion to read and none to hand over:
-    // the lane is placed on the still frame its stylesheet keeps for it.
-    if (motionReduced()) place(loader, to, null)
-    else open(loader, to)
+  // Under the Reduced choice there is no motion to read and none to hand over:
+  // the lane is placed on the still frame its stylesheet keeps for it. A loader
+  // the page does not render takes the lane in place too, and the lane's motion
+  // runs from the top once it renders: under an undisplayed ancestor its dots
+  // carry no CSS animation to read, and in a row content-visibility skips
+  // (row-skip.css) their motions stand still while every read lays the row out.
+  if (motionReduced() || !rendered(loader)) {
+    place(loader, to, null)
     return
   }
-  if (motionReduced()) {
-    place(loader, to, null)
+  if (from === null) {
+    open(loader, to)
     return
   }
   const animations = morph(loader, from, to)
@@ -544,6 +548,24 @@ export function setWaitLoaderOutputting(loader: HTMLElement, outputting: boolean
       handOver(loader, state, state.motion, nextMotion(state.motion))
     },
   })
+}
+
+/**
+ * The loader the Claude brand leads the row with, where the host draws its
+ * whale tail: one lane of accent dots for each of the loader's four motions
+ * (chat-wait.css). Every motion is built up front, so swapping lanes is a
+ * hand-over rather than a redraw. The dots are decorative — the host's live
+ * region is what a reader hears.
+ */
+export function buildWaitLoader(): HTMLElement {
+  const loader = buildElement('span', 'dsh-claude-chat-wait-loader')
+  loader.setAttribute('aria-hidden', 'true')
+  for (const { lane, dots } of LANES) {
+    const box = buildElement('span', `dsh-claude-chat-wait-lane ${lane}`)
+    for (let dot = 0; dot < dots; dot += 1) box.append(buildElement('span', DOT))
+    loader.append(box)
+  }
+  return loader
 }
 
 /**

@@ -239,10 +239,6 @@ export const USERNAME_MAX = 64
 /** Most quick-provider ids kept, and the longest id accepted. */
 export const QUICK_PROVIDERS_MAX = 64
 export const PROVIDER_ID_MAX = 128
-/** Hidden-panel limits; Plugins is host-pinned and must never be stored as hidden. */
-export const SIDEBAR_HIDDEN_MAX = 32
-export const PANEL_ID_MAX = 128
-export const PLUGINS_PANEL_ID = 'plugins'
 /** Custom-price storage limits; decimal text avoids losing entered digits to floats. */
 export const PRICE_ROWS_MAX = 32
 
@@ -269,16 +265,6 @@ export function rewindStorageLimitBytes(value: string): number {
     default: return 512 * 1024 * 1024
   }
 }
-
-/** Model rows keep id order by default; brand order puts recognised vendor lockups first. */
-export const MODEL_ORDER_ID = 'id'
-export const MODEL_ORDER_BRAND = 'brand'
-export const MODEL_ORDER_CATALOG = 'catalog'
-export const MODEL_ORDER_CUSTOM = 'custom'
-export const MODEL_ORDERS = [MODEL_ORDER_ID, MODEL_ORDER_BRAND, MODEL_ORDER_CATALOG, MODEL_ORDER_CUSTOM] as const
-/** Custom model order stores at most 200 `provider/model` rows. */
-export const MODEL_ORDER_ROWS_MAX = 200
-export const MODEL_ORDER_ROW_MAX = 160
 
 /* ---------- the table ---------- */
 
@@ -346,10 +332,6 @@ export const PREFS = {
   /** Whether the host's question card is redrawn and moved to the end of the conversation; off leaves it in the composer as the host draws it. */
   questionCard: { type: 'boolean', default: true },
   modelPicker: { type: 'boolean', default: true },
-  /** Brand order groups recognised vendor lockups before plain model names. */
-  modelOrder: { type: 'choice', values: MODEL_ORDERS, default: MODEL_ORDER_ID },
-  /** Custom order entries are `provider/model`; entries left out follow in id order. */
-  modelOrderRows: { type: 'list', default: [], max: MODEL_ORDER_ROWS_MAX, entryMax: MODEL_ORDER_ROW_MAX, drop: [] },
   /** Off restores the host model seat so third-party effort controls remain reachable. */
   effortSlider: { type: 'boolean', default: true },
   modelDescriptions: { type: 'boolean', default: true },
@@ -429,10 +411,6 @@ export const PREFS = {
   searchStyle: { type: 'choice', values: SEARCH_STYLES, default: SEARCH_STYLE_STANDALONE },
   /** Whether resting the pointer on the collapsed sidebar's toggle or the window's left edge opens the sidebar over the page. */
   sidebarPeek: { type: 'boolean', default: true },
-  /** Whether the panel list carries the More menu's hidden entries and its Edit sidebar dialog. */
-  sidebarEntries: { type: 'boolean', default: true },
-  /** The panel ids that dialog took off the list; they stay reachable from More. */
-  sidebarHidden: { type: 'list', default: [], max: SIDEBAR_HIDDEN_MAX, entryMax: PANEL_ID_MAX, drop: [PLUGINS_PANEL_ID] },
   sidebarLayout: { type: 'choice', values: SIDEBAR_LAYOUTS, default: SIDEBAR_LAYOUT_RELAXED },
   ongoingIndicator: { type: 'choice', values: ONGOING_INDICATORS, default: ONGOING_INDICATOR_BREATHE },
   /** Leading uses the host slot; trailing leaves that slot available for third-party marks. */

@@ -10,8 +10,9 @@ import { subscribeWebfontPresence } from '../../shared/webfonts'
 import { createSettingsControls, headerAside, tabRows } from './settings-controls'
 import { ClaudeStyleSegmentGroup } from '../../shared/segment-group'
 import { createSettingsAppearanceTab } from './settings-tab-appearance'
+import { createSettingsComposerTab } from './settings-tab-composer'
+import { createSettingsConversationTab } from './settings-tab-conversation'
 import { createSettingsGeneralTab } from './settings-tab-general'
-import { createSettingsMainWindowTab } from './settings-tab-main-window'
 import { createSettingsMotionTab } from './settings-tab-motion'
 import { createSettingsSidebarTab } from './settings-tab-sidebar'
 import { settingsTabIcon } from './settings-tab-icons'
@@ -53,10 +54,10 @@ type PageDirection = 'forward' | 'back'
  * follows the shell language like every other string the skin paints. The
  * English literals are the fallback for a failed fetch.
  *
- * The rows are grouped into tabs (packages/client/src/features/settings/settings-tab-*.ts),
+ * The rows are grouped into six tabs (packages/client/src/features/settings/settings-tab-*.ts),
  * picked from a strip at the top that reuses the segmented control and its
- * sliding highlight; the main window tab draws its rows as two labelled groups,
- * the conversation side above and the composer's below. The open tab lives in
+ * sliding highlight; General, Chat and Composer divide their rows under quiet
+ * section headings. The open tab lives in
  * the component: it survives a preference change, not a remount.
  */
 /**
@@ -84,7 +85,8 @@ export const SETTINGS_SECTION_ID = 'claude-style'
 export const SETTINGS_TABS: SettingsTab[] = [
   createSettingsGeneralTab(),
   createSettingsAppearanceTab(),
-  createSettingsMainWindowTab(),
+  createSettingsConversationTab(),
+  createSettingsComposerTab(),
   createSettingsSidebarTab(),
   createSettingsMotionTab(),
 ]
@@ -106,7 +108,11 @@ export function ClaudeStyleSettingsTabStrip(props: { active: SettingsTabId, onPi
     settingsTabIcon(tab.id),
     tab.label(),
   ))
-  return React.createElement(ClaudeStyleSegmentGroup, { role: 'tablist', className: 'dsh-claude-settings-tabs' }, buttons)
+  return React.createElement(
+    'div',
+    { className: 'dsh-claude-settings-strip' },
+    React.createElement(ClaudeStyleSegmentGroup, { role: 'tablist', className: 'dsh-claude-settings-tabs' }, buttons),
+  )
 }
 
 /**
@@ -137,6 +143,46 @@ function ClaudeStyleSettingsHeading() {
       React.createElement('span', { className: 'dsh-claude-settings-repo-label' }, copy('repositoryButton')),
     ),
   )
+}
+
+/**
+ * A still copy of a tab's rows for its leaving slide, holding only the rows
+ * the reader can see. A whole tab is hundreds of elements, and a copy of all
+ * of them is styled and laid out in the very frame the next tab renders in;
+ * the rows below the fold or above it are never seen leaving.
+ *
+ * The copy starts one row before the first visible one, so a rule keyed to the
+ * row before (the notice's `+` rule) still reads as it did, and a spacer of
+ * the rows it leaves out puts that row where it stood; the spacer is also what
+ * keeps the first copied row from taking the page's `:first-child` rule.
+ *
+ * @param rows - the tab's rows, laid out.
+ * @param scroller - the container the page scrolls in; null leaves the window as the view.
+ */
+function stillOfVisibleRows(rows: HTMLElement, scroller: HTMLElement | null) {
+  const still = rows.cloneNode(false) as HTMLElement
+  const view = scroller === null ? null : scroller.getBoundingClientRect()
+  const top = Math.max(view === null ? 0 : view.top, 0)
+  const bottom = Math.min(view === null ? window.innerHeight : view.bottom, window.innerHeight)
+  const children = [...rows.children]
+  let from = children.findIndex(child => child.getBoundingClientRect().bottom > top)
+  if (from === -1) return still
+  from = Math.max(0, from - 1)
+  const start = children[from]
+  if (from > 0) {
+    // The space the left-out rows took: the start row's border edge, less its
+    // own top margin, which the copy keeps.
+    const offset = start.getBoundingClientRect().top - rows.getBoundingClientRect().top - Number.parseFloat(getComputedStyle(start).marginTop)
+    const spacer = document.createElement('div')
+    spacer.style.height = `${offset}px`
+    still.append(spacer)
+  }
+  for (let at = from; at < children.length; at += 1) {
+    const child = children[at]
+    if (at > from && child.getBoundingClientRect().top >= bottom) break
+    still.append(child.cloneNode(true))
+  }
+  return still
 }
 
 export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
@@ -170,6 +216,8 @@ export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
   const pageRef = React.useRef<HTMLDivElement>(null)
   const rowsRef = React.useRef<HTMLFieldSetElement>(null)
   const leavingRef = React.useRef<HTMLDivElement>(null)
+  /** The host container the page scrolls in, found once the page is mounted; null outside one. */
+  const scrollerRef = React.useRef<HTMLElement | null>(null)
 
   /** Show one username in the field, keeping the draft beside it: the two are the same text here. */
   const adoptUsername = (value: string) => {
@@ -181,16 +229,16 @@ export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
    * Open another tab, sliding the pages the way the strip reads: a tab to the
    * right arrives from the right while the one it replaces leaves to the left,
    * and back again (transitions.dev's "Page side-by-side", MIT). The page that
-   * leaves is a still copy of its rows laid over the new one, out of the tab
-   * order and the accessibility tree, and gone once it has played
-   * (settings.css).
+   * leaves is a still copy of the rows the reader can see, laid over the new
+   * one, out of the tab order and the accessibility tree, and gone once it has
+   * played (settings.css).
    */
   const pickTab = (next: SettingsTabId) => {
     const direction: PageDirection = SETTINGS_TABS.findIndex(item => item.id === next) > SETTINGS_TABS.findIndex(item => item.id === activeTab) ? 'forward' : 'back'
     const rows = rowsRef.current
     const holder = leavingRef.current
     if (rows !== null && holder !== null && !motionReduced()) {
-      const still = rows.cloneNode(true) as HTMLElement
+      const still = stillOfVisibleRows(rows, scrollerRef.current)
       still.removeAttribute('role')
       still.removeAttribute(PAGE_ENTER_ATTR)
       still.setAttribute('aria-hidden', 'true')
@@ -213,7 +261,11 @@ export function ClaudeStyleSettingsSection(props: { embed?: boolean }) {
     while (scroller !== null && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     if (scroller === null) return undefined
     scroller.setAttribute(SETTINGS_SCROLLER_ATTR, '')
-    return () => { scroller.removeAttribute(SETTINGS_SCROLLER_ATTR) }
+    scrollerRef.current = scroller
+    return () => {
+      scroller.removeAttribute(SETTINGS_SCROLLER_ATTR)
+      scrollerRef.current = null
+    }
   }, [])
 
   // The skin's own apply-side writes land here too (a reload, a conflict

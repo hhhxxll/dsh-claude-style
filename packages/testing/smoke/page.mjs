@@ -49,7 +49,6 @@ const STAND_IN_PARTS = [
   'session-title.js',
   'model-directory.js',
   'model-menu.js',
-  'sidebar-pins.js',
   'config-forms.js',
   'slots.js',
   'ctx.js',
